@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MagnifyingGlass } from "@phosphor-icons/react";
-import { Button, EmptyState, Field, ListRow, RowSkeleton, SectionHeader } from "../components/ui";
-import { ghs } from "../utils/ghs";
+import { EmptyState, Field, SectionHeader } from "../components/ui";
+import { useCategories } from "../hooks/useCategories";
+import { CustomQuoteBanner, ProductGrid, ProductGridSkeleton } from "../components/catalogue/Marketplace";
+import { categoryImages, tileFromSearch } from "../components/catalogue/productTiles";
 import { VendorCard } from "../components/marketplace/VendorCard";
 import { useGeolocation } from "../hooks/useGeolocation";
 import { useMarketplaceVendors } from "../hooks/useMarketplace";
@@ -23,6 +25,8 @@ export const Search = () => {
 		queryFn: () => searchServices(q ? { q, limit: 30 } : { limit: 30 }),
 	});
 	const { data: shops = [] } = useMarketplaceVendors(userLocation, q || undefined);
+	const { data: categories = [] } = useCategories();
+	const images = categoryImages(categories);
 
 	return (
 		<div className="w-full max-w-5xl mx-auto">
@@ -38,43 +42,33 @@ export const Search = () => {
 					autoFocus
 					value={text}
 					onChange={(e) => setText(e.target.value)}
-					placeholder="Business cards, banners, flyers…"
+					placeholder="Search products and shops"
 					aria-label="Search"
 					leading={<MagnifyingGlass size={18} />}
 				/>
 			</form>
 
-			<SectionHeader title={q ? `Products for “${q}”` : "Popular products"} />
+			<SectionHeader
+				title={q ? `Results for “${q}”` : "Best sellers"}
+				sub={!isLoading && products.length > 0 ? `${products.length} product${products.length === 1 ? "" : "s"}` : undefined}
+				className="mb-3"
+			/>
 			{isLoading ? (
-				<RowSkeleton rows={5} thumb={0} />
+				<ProductGridSkeleton count={8} />
 			) : products.length === 0 ? (
-				<EmptyState
-					icon={<MagnifyingGlass size={26} />}
-					title="Nothing matches yet"
-					body="Describe it to the Print Assistant and we'll quote it."
-					action={<Button variant="secondary" onClick={() => navigate("/home/print-assistant")}>Ask the Print Assistant</Button>}
-				/>
+				<>
+					<EmptyState icon={<MagnifyingGlass size={26} />} title="No products match yet" body="Try another word, or request a quote for it." />
+					<CustomQuoteBanner className="mb-8" />
+				</>
 			) : (
-				<div className="border-t border-line mb-8">
-					{products.map((p) => (
-						<ListRow
-							key={p.serviceTemplateId}
-							title={p.name}
-							sub={`${p.categoryName} · ${p.subCategoryName}`}
-							trailing={
-								<span className="num shrink-0 text-sm text-ink-2">
-									{p.quoteOnRequest ? "Quote" : p.startingPrice !== undefined ? `From ${ghs(p.startingPrice)}` : ""}
-								</span>
-							}
-							onClick={() => navigate(`/home/product/${p.serviceTemplateId}`)}
-						/>
-					))}
+				<div className="mb-8">
+					<ProductGrid products={products.map((p) => tileFromSearch(p, images))} />
 				</div>
 			)}
 
 			{shops.length > 0 && (
 				<section className="mt-8">
-					<SectionHeader title={q ? "Shops that print it" : "Print shops near you"} />
+					<SectionHeader title={q ? "Shops that print it" : "Shops near you"} className="mb-3" />
 					<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-5">
 						{shops.map((s) => (
 							<VendorCard key={s.id} vendor={s} onClick={() => navigate(`/home/shops/${s.id}`)} />
@@ -82,6 +76,8 @@ export const Search = () => {
 					</div>
 				</section>
 			)}
+
+			{products.length > 0 && !isLoading && <CustomQuoteBanner className="mt-8" />}
 		</div>
 	);
 };

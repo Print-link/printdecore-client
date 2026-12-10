@@ -8,29 +8,23 @@ import {
 	Trash,
 	Moon,
 	Sun,
-	Printer,
 	User,
 	SignIn,
-	Bag,
+	ShoppingCart,
 	CaretDown,
 	CaretUp,
-	PaintBrush,
 	Storefront,
-	ChatCircleDots,
 	CaretLeft,
-	CaretRight,
-	UserCircle,
+	SquaresFour,
 	BellRinging,
 	BellSimple,
-	DownloadSimple,
+	FileText,
 } from "@phosphor-icons/react";
-import { toast } from "react-toastify";
 import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../contexts/CartContext";
 import { useActiveOrders } from "../hooks/useActiveOrders";
-import { useInstall, usePushState } from "../hooks/usePwa";
-import { detachPushOnSignOut, disablePush, enablePush, sendTestPush, type PushState } from "../pwa/push";
-import { openInstallGuide } from "../pwa/install";
+import { detachPushOnSignOut } from "../pwa/push";
+import { ALERT_TEXT, useOrderAlerts } from "../hooks/useOrderAlerts";
 import { PushBridge } from "./pwa/PushBridge";
 import { InstallGuide } from "./pwa/InstallGuide";
 import { useTheme } from "../contexts/ThemeContext";
@@ -39,42 +33,46 @@ import { LocationBanner } from "./banners/LocationBanner";
 import { LocationModal } from "./modals/LocationModal";
 import { Logo } from "./Logo";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { Button, Group, IconButton, Spinner, Tag } from "./ui";
+import { Button, IconButton, Spinner, Tag } from "./ui";
 
-type Tab = "home" | "history" | "search" | "cart" | "artworks" | "shops" | "assistant";
+type Tab = "home" | "categories" | "shops" | "cart" | "account" | "history" | "search" | "artworks";
 
 const TAB_PATHS: Record<Tab, string> = {
 	home: "/home",
-	search: "/home/search",
+	categories: "/home/categories",
 	shops: "/home/shops",
-	assistant: "/home/print-assistant",
-	artworks: "/home/artworks",
-	history: "/home/history",
 	cart: "/home/tray",
+	account: "/home/account",
+	history: "/home/history",
+	search: "/home/search",
+	artworks: "/home/artworks",
 };
 
 const TAB_TITLES: Record<Tab, string> = {
 	home: "Home",
-	search: "Search",
-	shops: "Print Shops",
-	assistant: "Print Assistant",
-	artworks: "Art Works",
-	cart: "Printing Tray",
+	categories: "Categories",
+	shops: "Shops",
+	cart: "Cart",
+	account: "Account",
 	history: "My orders",
+	search: "Search",
+	artworks: "Art Works",
 };
 
 const tabFor = (path: string): Tab => {
-	if (path.includes("/history") || path.includes("/order/") || path.includes("/quote/")) return "history";
+	if (path.includes("/history") || path.includes("/order/") || path.includes("/quote/") || path.includes("/print-request")) return "history";
+	if (path.includes("/account")) return "account";
 	if (path.includes("/search")) return "search";
 	if (path.includes("/artworks")) return "artworks";
+	if (path.includes("/categories") || path.includes("/category/")) return "categories";
 	if (path.includes("/shops")) return "shops";
-	if (path.includes("/print-assistant") || path.includes("/print-request")) return "assistant";
 	if (path.includes("/tray")) return "cart";
 	return "home";
 };
 
 /** Top-level screens (tabs). Anything deeper gets a back button on phones */
-const isTopLevel = (path: string) => Object.values(TAB_PATHS).includes(path.replace(/\/$/, ""));
+const MAIN_TABS: Tab[] = ["home", "categories", "shops", "cart", "account"];
+const isTopLevel = (path: string) => MAIN_TABS.map((t) => TAB_PATHS[t]).includes(path.replace(/\/$/, ""));
 
 /** A shop's chat keeps its message box at the bottom and has a back button, so the tab bar steps aside */
 const isChat = (path: string) => /\/home\/shops\/[^/]+\/assistant/.test(path);
@@ -93,7 +91,8 @@ const screenTitle = (path: string, tab: Tab): string => {
 	if (/\/product\//.test(path)) return "Product";
 	if (/\/category\//.test(path)) return "Category";
 	if (/\/artworks\/[^/]+/.test(path)) return "Art work";
-	if (/\/print-assistant\/form/.test(path)) return "Print Assistant";
+	if (/\/print-assistant\/form/.test(path)) return "Custom quote";
+	if (/\/print-assistant/.test(path)) return "Print Assistant";
 	return TAB_TITLES[tab];
 };
 
@@ -116,7 +115,6 @@ export const ProtectedLayout = () => {
 	const location = useLocation();
 
 	const [activeTab, setActiveTab] = useState<Tab>(() => tabFor(location.pathname));
-	const [meOpen, setMeOpen] = useState(false);
 	const topLevel = isTopLevel(location.pathname);
 	const chat = isChat(location.pathname);
 	const printyPage = isPrintyPage(location.pathname);
@@ -127,7 +125,6 @@ export const ProtectedLayout = () => {
 
 	useEffect(() => {
 		setActiveTab(tabFor(location.pathname));
-		setMeOpen(false);
 	}, [location.pathname]);
 
 	const handleLogout = async () => {
@@ -137,37 +134,7 @@ export const ProtectedLayout = () => {
 		navigate("/login");
 	};
 
-	// Order alerts on this device: one tap turns them on (or shows the iPhone install steps)
-	const pushState = usePushState();
-	const { installed } = useInstall();
-	const ALERT_TEXT: Record<PushState, string> = {
-		loading: "Checking…",
-		unsupported: "Not available in this browser",
-		"needs-install": "Add the app to your Home Screen first",
-		denied: "Blocked in your browser settings",
-		off: "Get notified when your price is ready",
-		on: "On — even when the app is closed",
-		unavailable: "Not available yet",
-	};
-	const toggleAlerts = async () => {
-		if (pushState === "needs-install") return openInstallGuide();
-		if (pushState === "denied") return toast.info("Notifications are blocked. Allow them for this site in your browser settings, then try again.");
-		if (pushState === "unsupported" || pushState === "unavailable" || pushState === "loading") return;
-		if (pushState === "on") {
-			if (!window.confirm("Turn off order alerts on this device?")) return;
-			await disablePush();
-			return toast.info("Order alerts are off on this device");
-		}
-		try {
-			const result = await enablePush();
-			if (result === "on") {
-				toast.success("Order alerts are on");
-				sendTestPush().catch(() => {});
-			} else if (result === "denied") toast.info("Notifications were blocked. You can allow them in your browser settings.");
-		} catch {
-			toast.error("Couldn't turn on alerts. Please try again.");
-		}
-	};
+	const { pushState, toggleAlerts, alertsAvailable } = useOrderAlerts();
 
 	const handleTabChange = (tab: Tab) => {
 		if (!user && tab === "history") {
@@ -233,21 +200,6 @@ export const ProtectedLayout = () => {
 		);
 	};
 
-	const sheetRow = (icon: React.ReactNode, label: string, onClick: () => void, chevron = true, sub?: string, extra?: React.ReactNode) => (
-		<button onClick={onClick} className="tap w-full flex items-center gap-3 pl-4 text-left text-ink">
-			<span className="text-ink-2">{icon}</span>
-			<span className="flex-1 min-w-0 flex items-center gap-3 py-3.5 pr-4 border-b border-line group-last:border-0">
-				<span className="flex-1 min-w-0">
-					<span className="block text-base font-semibold">{label}</span>
-					{sub && <span className="block truncate text-sm text-ink-2">{sub}</span>}
-				</span>
-				{extra}
-				{chevron && <CaretRight size={16} className="text-ink-3" />}
-			</span>
-		</button>
-	);
-
-	const meActive = ["history", "artworks"].includes(activeTab);
 	const initial = (user?.firstName?.[0] || "U").toUpperCase();
 	const alertTag = (
 		<Tag tone={pushState === "on" ? "ok" : pushState === "needs-install" ? "brand" : "neutral"}>
@@ -278,39 +230,42 @@ export const ProtectedLayout = () => {
 				<nav className="flex-1 px-3 pb-4 overflow-y-auto">
 					<div className="space-y-0.5">
 						{navItem("home", House, "Home")}
+						{navItem("categories", SquaresFour, "Categories")}
+						{navItem("shops", Storefront, "Shops")}
+						{navItem("cart", ShoppingCart, "Cart", cart.length)}
 						{navItem("search", MagnifyingGlass, "Search")}
-						{navItem("shops", Storefront, "Print shops")}
-						{navItem("assistant", ChatCircleDots, "Print Assistant")}
-						{navItem("artworks", PaintBrush, "Art works")}
 					</div>
 
-					{user && (
-						<>
-							<p className="px-3 pt-6 pb-2 text-xs font-semibold text-ink-3">Your account</p>
-							<div className="space-y-0.5">
-								{navItem("history", ClockCounterClockwise, "My orders", activeOrders.attention, orderBadgeUrgent)}
-								{navItem("cart", Printer, "Printing tray", cart.length)}
-								{pushState !== "unsupported" && pushState !== "loading" && (
-									<button
-										onClick={toggleAlerts}
-										title={ALERT_TEXT[pushState]}
-										className="tap w-full flex items-center gap-3 h-11 px-3 rounded-xl text-sm font-semibold text-ink-2 hover:bg-fill hover:text-ink"
-									>
-										{pushState === "on" ? <BellRinging size={20} /> : <BellSimple size={20} />}
-										<span className="flex-1 text-left">Order alerts</span>
-										{alertTag}
-									</button>
-								)}
-							</div>
-						</>
-					)}
+					<p className="px-3 pt-6 pb-2 text-xs font-semibold text-ink-3">Your account</p>
+					<div className="space-y-0.5">
+						{user && navItem("history", ClockCounterClockwise, "My orders", activeOrders.attention, orderBadgeUrgent)}
+						{navItem("account", User, "Account")}
+						<button
+							onClick={() => navigate("/home/print-assistant/form")}
+							className="tap w-full flex items-center gap-3 h-11 px-3 rounded-xl text-sm font-semibold text-ink-2 hover:bg-fill hover:text-ink"
+						>
+							<FileText size={20} />
+							<span className="flex-1 text-left">Request a quote</span>
+						</button>
+						{user && alertsAvailable && (
+							<button
+								onClick={toggleAlerts}
+								title={ALERT_TEXT[pushState]}
+								className="tap w-full flex items-center gap-3 h-11 px-3 rounded-xl text-sm font-semibold text-ink-2 hover:bg-fill hover:text-ink"
+							>
+								{pushState === "on" ? <BellRinging size={20} /> : <BellSimple size={20} />}
+								<span className="flex-1 text-left">Order alerts</span>
+								{alertTag}
+							</button>
+						)}
+					</div>
 
-					{/* Tray preview */}
+					{/* Cart preview */}
 					{cart.length > 0 && (
 						<div className="mt-6 rounded-xl border border-line overflow-hidden">
 							<button onClick={() => setCartExpanded(!cartExpanded)} className="w-full flex items-center justify-between gap-2 px-3 h-11 hover:bg-fill">
 								<span className="flex items-center gap-2 text-sm font-semibold text-ink">
-									<Bag size={16} /> Tray · <span className="num">{cart.length}</span>
+									<ShoppingCart size={16} /> Cart · <span className="num">{cart.length}</span>
 								</span>
 								<span className="flex items-center gap-2">
 									<span className="num text-sm font-bold text-ink">GHS {getCartTotal().toFixed(2)}</span>
@@ -336,7 +291,7 @@ export const ProtectedLayout = () => {
 									</div>
 									<div className="p-3 border-t border-line">
 										{vendor && <p className="text-xs text-ink-2 mb-2 truncate">From {vendor.name}</p>}
-										<Button size="md" block onClick={() => navigate("/home/tray")}>View tray</Button>
+										<Button size="md" block onClick={() => navigate("/home/tray")}>View cart</Button>
 									</div>
 								</div>
 							)}
@@ -448,17 +403,17 @@ export const ProtectedLayout = () => {
 				<nav className="md:hidden fixed bottom-0 inset-x-0 z-40 h-tabbar pb-safe bg-surface border-t border-line" aria-label="Main">
 					<div className="h-16 grid grid-cols-5">
 						{tabButton("home", House, "Home")}
+						{tabButton("categories", SquaresFour, "Categories")}
 						{tabButton("shops", Storefront, "Shops")}
-						{tabButton("assistant", ChatCircleDots, "Assistant")}
-						{tabButton("cart", Printer, "Tray", cart.length)}
+						{tabButton("cart", ShoppingCart, "Cart", cart.length)}
 						{tabButton(
-							"history",
-							UserCircle,
-							"Me",
+							"account",
+							User,
+							"Account",
 							user ? activeOrders.attention : undefined,
 							orderBadgeUrgent,
-							() => setMeOpen(true),
-							meActive
+							undefined,
+							activeTab === "account" || activeTab === "history" || activeTab === "artworks"
 						)}
 					</div>
 				</nav>
@@ -467,74 +422,6 @@ export const ProtectedLayout = () => {
 			<PushBridge signedIn={!!user} />
 			<InstallGuide />
 
-			{/* ─── "Me" sheet ─── */}
-			{meOpen && (
-				<div className="md:hidden fixed inset-0 z-50" role="dialog" aria-label="Me">
-					<div className="absolute inset-0 bg-black/50" onClick={() => setMeOpen(false)} />
-					<div className="sheet-up absolute bottom-0 inset-x-0 rounded-t-3xl bg-surface pb-safe">
-						<div className="flex justify-center pt-2.5 pb-1"><span className="w-9 h-1 rounded-full bg-line-strong" /></div>
-						<div className="px-5 pt-2 pb-4">
-							{user ? (
-								<div className="flex items-center gap-3">
-									<span className="w-12 h-12 rounded-full bg-brand text-black flex items-center justify-center shrink-0 text-lg font-bold">{initial}</span>
-									<div className="min-w-0">
-										<p className="text-lg font-bold text-ink truncate">{user.firstName} {user.lastName}</p>
-										<p className="text-sm text-ink-2 truncate">{user.email}</p>
-									</div>
-								</div>
-							) : (
-								<div>
-									<p className="text-xl font-bold title-tight text-ink">Welcome to Printdecore</p>
-									<p className="text-sm text-ink-2 mt-0.5">Sign in to order, pay and track your prints.</p>
-									<div className="grid grid-cols-2 gap-2 mt-4">
-										<Button onClick={() => navigate("/login")}>Sign in</Button>
-										<Button variant="secondary" onClick={() => navigate("/register")}>Create account</Button>
-									</div>
-								</div>
-							)}
-						</div>
-						<Group className="mx-4 mb-3 [&>*:last-child>span:last-child]:border-0">
-							{user &&
-								sheetRow(
-									<ClockCounterClockwise size={22} />,
-									"My orders",
-									() => handleTabChange("history"),
-									true,
-									activeOrders.active[0]?.line,
-									activeOrders.attention > 0 && (
-										<Tag tone={orderBadgeUrgent ? "bad" : "brand"}>
-											<span className="num">{activeOrders.attention} need you</span>
-										</Tag>
-									)
-								)}
-							{user &&
-								pushState !== "unsupported" &&
-								pushState !== "loading" &&
-								sheetRow(
-									pushState === "on" ? <BellRinging size={22} /> : <BellSimple size={22} />,
-									"Order alerts",
-									toggleAlerts,
-									false,
-									ALERT_TEXT[pushState],
-									alertTag
-								)}
-							{!installed &&
-								sheetRow(<DownloadSimple size={22} />, "Install the app", () => {
-									setMeOpen(false);
-									openInstallGuide();
-								}, true, "Full screen, with instant order alerts")}
-							{sheetRow(<PaintBrush size={22} />, "Art works", () => handleTabChange("artworks"))}
-						</Group>
-						{user && (
-							<Group className="mx-4 mb-4">
-								<button onClick={handleLogout} className="tap w-full flex items-center gap-3 px-4 py-3.5 text-left text-bad text-base font-semibold">
-									<SignOut size={22} /> Sign out
-								</button>
-							</Group>
-						)}
-					</div>
-				</div>
-			)}
 		</div>
 	);
 };

@@ -1,6 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { CaretRight } from "@phosphor-icons/react";
-import { PrintyAvatar } from "./PrintyAvatar";
+import { CaretRight, FileMagnifyingGlass } from "@phosphor-icons/react";
 import { Chip } from "../ui";
 
 const IDEAS = [
@@ -18,14 +17,14 @@ export const ShopAssistantCard = ({ shopId, shopName }: { shopId: string; shopNa
 	const open = (idea?: string) => navigate(`/home/shops/${shopId}/assistant`, idea ? { state: { prefill: idea } } : undefined);
 
 	return (
-		<section className="mt-6 rounded-xl border border-line bg-surface" aria-label={`Ask ${shopName} for a quote`}>
+		<section className="mt-6 rounded-xl bg-fill" aria-label={`Ask ${shopName} for a quote`}>
 			<button type="button" onClick={() => open()} className="tap w-full flex items-center gap-3 p-3 text-left">
-				<span className="w-11 h-11 shrink-0 rounded-lg bg-fill flex items-center justify-center">
-					<PrintyAvatar size={32} />
+				<span className="w-11 h-11 shrink-0 rounded-lg bg-brand-tint text-brand-ink flex items-center justify-center">
+					<FileMagnifyingGlass size={22} />
 				</span>
 				<span className="flex-1 min-w-0">
-					<span className="block text-base font-semibold text-ink">Need something they don't list?</span>
-					<span className="block text-sm text-ink-2">Describe it and {shopName} sends a price. Nothing is charged until you accept.</span>
+					<span className="block text-[15px] font-semibold text-ink">Request a custom quote</span>
+					<span className="block text-xs text-ink-2">Describe what you need and {shopName} sends a price. Nothing is charged until you accept.</span>
 				</span>
 				<CaretRight size={16} className="shrink-0 text-ink-3" />
 			</button>

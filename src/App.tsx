@@ -31,6 +31,8 @@ const ArtWorkDetail = page(() => import("./pages/ArtWorkDetail"), "ArtWorkDetail
 const CatalogueCategory = page(() => import("./pages/CatalogueCategory"), "CatalogueCategory");
 const ConfigureProduct = page(() => import("./pages/ConfigureProduct"), "ConfigureProduct");
 const Shops = page(() => import("./pages/Shops"), "Shops");
+const Categories = page(() => import("./pages/Categories"), "Categories");
+const Account = page(() => import("./pages/Account"), "Account");
 const Shop = page(() => import("./pages/Shop"), "Shop");
 const ShopProduct = page(() => import("./pages/ShopProduct"), "ShopProduct");
 const Tray = page(() => import("./pages/Tray"), "Tray");
@@ -111,7 +113,9 @@ const AppRoutes = () => {
 					<Route path="artworks" element={<ArtWorks />} />
 					<Route path="artworks/:id" element={<ArtWorkDetail />} />
 				{/* Ordering: guests can browse and price; sign-in is asked when it's needed */}
+				<Route path="categories" element={<Categories />} />
 				<Route path="category/:id" element={<CatalogueCategory />} />
+				<Route path="account" element={<Account />} />
 				<Route path="product/:serviceTemplateId" element={<ConfigureProduct />} />
 				<Route path="shops" element={<Shops />} />
 				<Route path="shops/:id" element={<Shop />} />

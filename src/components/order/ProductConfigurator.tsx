@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CaretDown, CaretUp, Check, FileText, Minus, Plus, SpinnerGap, Warning, X } from "@phosphor-icons/react";
+import { CaretDown, CaretUp, Check, FileText, Minus, Plus, SpinnerGap, Storefront, Warning, X } from "@phosphor-icons/react";
 import { ActionBar, BarTotal, Button } from "../ui";
 import { toast } from "react-toastify";
 import { useAuth } from "../../hooks/useAuth";
@@ -47,6 +47,8 @@ interface ProductConfiguratorProps {
 	 */
 	onConfigured?: (configured: ConfiguredService) => void;
 	initial?: ConfiguredStart;
+	/** On a product page: photos, name, price and who sells it, above the options */
+	hero?: { seller: string; fallbackImage?: string };
 }
 
 /** The options a customer starts with: the product's defaults, among what's offered */
@@ -95,7 +97,7 @@ const tile = (active: boolean) =>
  * (choices, sizes, limits), with every price — and every reason a combination
  * can't be made — from the server's quote engine.
  */
-export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfigured, initial }: ProductConfiguratorProps) => {
+export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfigured, initial, hero }: ProductConfiguratorProps) => {
 	const { user } = useAuth();
 	const navigate = useNavigate();
 	const quoteMode = product.quoteMode === "quote";
@@ -378,8 +380,8 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 			cartTargetClash(target) &&
 			!window.confirm(
 				target
-					? `Your tray has items for another order. Start a new tray for ${target.name}?`
-					: "Your tray has items from a shop. Start a new tray for Printdecore?"
+					? `Your cart has items from another shop. Start a new cart for ${target.name}?`
+					: "Your cart has items from a shop. Start a new cart for Printdecore?"
 			)
 		)
 			return;
@@ -401,7 +403,7 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 			},
 			target
 		);
-		toast.success(`${service.name} added to your tray`);
+		toast.success(`${service.name} added to your cart`);
 		reset();
 		onAdded?.();
 	};
@@ -419,13 +421,23 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 						: "Not priced yet — try another option, or ask the Print Assistant for a quote"
 				: (generalErrors[0]?.message ?? (errors.length ? "Check the options above" : "")))
 		: "";
-	const submitLabel = onConfigured ? (asQuoteRequest ? "Ask for a quote" : "Continue") : asQuoteRequest ? "Ask for a quote" : "Add to tray";
+	const submitLabel = onConfigured ? (asQuoteRequest ? "Request a quote" : "Continue") : asQuoteRequest ? "Request a quote" : "Add to cart";
 	const priceLabel = quoteMode ? "Price" : "Your price";
 	const shownPrice = quoteMode && !quote ? (calculating ? "Checking…" : "On request") : priceText;
 
 	return (
 		<div>
-			{(product.gallery?.length || product.description) && (
+			{hero && (
+				<ProductHero
+					name={product.name}
+					images={product.gallery?.length ? product.gallery.map((g) => g.url) : hero.fallbackImage ? [hero.fallbackImage] : []}
+					price={shownPrice}
+					priced={!quoteMode || !!quote}
+					seller={hero.seller}
+					description={product.description}
+				/>
+			)}
+			{!hero && (product.gallery?.length || product.description) && (
 				<section className="pb-6">
 					{product.gallery && product.gallery.length > 0 && (
 						<div className="-mx-4 px-4 flex gap-2 overflow-x-auto snap-x pb-1" aria-label="Pictures of this service">
@@ -733,3 +745,31 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 		</div>
 	);
 };
+
+/** The top of a product page: a full-width photo strip, then name, price and who sells it */
+const ProductHero = ({ name, images, price, priced, seller, description }: { name: string; images: string[]; price: string; priced: boolean; seller: string; description?: string }) => (
+	<section className="pb-7">
+		{images.length > 0 && (
+			<div className="-mx-4 -mt-4 sm:mx-0 sm:mt-0 flex overflow-x-auto snap-x snap-mandatory hide-scrollbar sm:gap-2 sm:rounded-xl" aria-label={`Pictures of ${name}`}>
+				{images.map((url, i) => (
+					<img
+						key={url + i}
+						src={url}
+						alt={`${name} ${i + 1}`}
+						loading={i === 0 ? "eager" : "lazy"}
+						className={`snap-start shrink-0 aspect-[4/3] object-cover bg-fill ${images.length > 1 ? "w-[88%] sm:w-[70%] sm:rounded-xl" : "w-full sm:rounded-xl"}`}
+					/>
+				))}
+			</div>
+		)}
+		<h1 className="mt-4 text-2xl md:text-3xl font-bold title-tight text-ink">{name}</h1>
+		<p className="num mt-1.5 flex items-baseline gap-2">
+			<span className="text-xl font-bold text-ink">{price}</span>
+			{priced && <span className="text-xs text-ink-2">for the options below</span>}
+		</p>
+		<p className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-ink-2">
+			<Storefront size={15} /> {seller}
+		</p>
+		{description && <p className="mt-3 text-sm text-ink-2 whitespace-pre-line">{description}</p>}
+	</section>
+);
