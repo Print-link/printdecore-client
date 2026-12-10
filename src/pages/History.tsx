@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CaretRight, Tray, WarningCircle } from "@phosphor-icons/react";
+import { CaretRight, Package, WarningCircle } from "@phosphor-icons/react";
 import { Button, Chip, EmptyState, RowSkeleton } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
 import { useOrders } from "../hooks/useOrders";
@@ -74,7 +74,7 @@ export const History = () => {
 				<RowSkeleton rows={5} thumb={44} />
 			) : filteredOrders.length === 0 ? (
 				<EmptyState
-					icon={<Tray size={26} />}
+					icon={<Package size={26} />}
 					title={filter === "all" ? "No orders yet" : `No ${(activeFilter?.label ?? "").toLowerCase()} orders`}
 					body={filter === "all" ? "Your orders show up here once you place one." : "Try another filter."}
 					action={filter === "all" ? <Button onClick={() => navigate("/home")}>Start an order</Button> : undefined}

@@ -12,6 +12,7 @@ interface ProductLoaderProps {
 	onAdded?: () => void;
 	onConfigured?: (configured: ConfiguredService) => void;
 	initial?: ConfiguredStart;
+	hero?: { seller: string; fallbackImage?: string };
 }
 
 /** Loads the product's options, then the configurator. A product a shop hasn't priced isn't offered. */

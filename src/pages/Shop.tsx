@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CaretDown, CaretRight, Clock, MapPin, Phone, Star, Storefront } from "@phosphor-icons/react";
-import { Button, EmptyState, ListRow, RowSkeleton, SectionHeader, Skeleton } from "../components/ui";
-import { ghs } from "../utils/ghs";
+import { Button, EmptyState, RowSkeleton, SectionHeader, Skeleton } from "../components/ui";
+import { useCategories } from "../hooks/useCategories";
+import { ProductGrid } from "../components/catalogue/Marketplace";
+import { categoryImages, tileFromShopService } from "../components/catalogue/productTiles";
 import { ShopAssistantCard } from "../components/assistant/ShopAssistantCard";
 import { useMarketplaceVendor } from "../hooks/useMarketplace";
 import type { VendorService } from "../services/marketplaceApi";
@@ -14,6 +16,9 @@ export const Shop = () => {
 	const navigate = useNavigate();
 	const { data: shop, isLoading, error } = useMarketplaceVendor(id);
 	const [showHours, setShowHours] = useState(false);
+	const [filter, setFilter] = useState<string | null>(null);
+	const { data: categories = [] } = useCategories();
+	const images = categoryImages(categories);
 
 	const groups = useMemo(() => {
 		const byCategory = new Map<string, VendorService[]>();
@@ -49,7 +54,7 @@ export const Shop = () => {
 		shop.latitude != null && shop.longitude != null ? `https://www.google.com/maps/search/?api=1&query=${shop.latitude},${shop.longitude}` : null;
 
 	return (
-		<div className="w-full max-w-3xl mx-auto">
+		<div className="w-full max-w-4xl mx-auto">
 			{/* Cover runs edge to edge on phones */}
 			<div className="relative -mx-4 -mt-4 sm:mx-0 sm:mt-0 h-48 sm:h-56 sm:rounded-xl overflow-hidden bg-fill flex items-center justify-center sm:ring-1 sm:ring-inset sm:ring-line">
 				{shop.coverImage ? <img src={shop.coverImage} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <Storefront size={40} className="text-ink-3" />}
@@ -122,22 +127,35 @@ export const Shop = () => {
 
 			<ShopAssistantCard shopId={shop.id} shopName={shop.name} shopImage={shop.coverImage} />
 
-			{groups.length === 0 && <EmptyState title="No products listed yet" body="Ask the shop for a quote instead." />}
-			{groups.map(([category, services]) => (
-				<section key={category} className="mt-8">
-					<SectionHeader title={category} />
-					<div className="border-t border-line">
-						{services.map((s) => (
-							<ListRow
-								key={s.agentServiceId}
-								title={s.name}
-								sub={s.startingPrice !== undefined ? <span className="num">From {ghs(s.startingPrice)}</span> : undefined}
-								onClick={() => navigate(`/home/shops/${shop.id}/products/${s.agentServiceId}`)}
-							/>
-						))}
-					</div>
+			{groups.length === 0 && <EmptyState title="No products listed yet" body="Request a quote from the shop instead." />}
+			{groups.length > 0 && (
+				<section className="mt-8">
+					<SectionHeader title="Products" sub={`${shop.services.length} item${shop.services.length === 1 ? "" : "s"}`} className="mb-3" />
+					{groups.length > 1 && (
+						<div className="-mx-4 px-4 sm:mx-0 sm:px-0 mb-4 flex gap-2 overflow-x-auto hide-scrollbar">
+							{[null, ...groups.map(([c]) => c)].map((c) => (
+								<button
+									key={c ?? "all"}
+									type="button"
+									onClick={() => setFilter(c)}
+									aria-pressed={filter === c}
+									className={`tap shrink-0 h-9 px-4 rounded-full text-sm font-medium border ${
+										filter === c ? "bg-ink text-page border-ink" : "border-line-strong text-ink hover:bg-fill"
+									}`}
+								>
+									{c ?? "All"}
+								</button>
+							))}
+						</div>
+					)}
+					<ProductGrid
+						products={groups
+							.filter(([c]) => filter === null || c === filter)
+							.flatMap(([, services]) => services)
+							.map((s) => tileFromShopService(s, shop.id, s.category ? images.get(s.category.id) : undefined))}
+					/>
 				</section>
-			))}
+			)}
 		</div>
 	);
 };

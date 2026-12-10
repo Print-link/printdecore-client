@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "@phosphor-icons/react";
 
 /** Main tabs: the app header already shows their title, on every screen size */
-const TAB_ROOTS = ["/home", "/home/search", "/home/shops", "/home/print-assistant", "/home/artworks", "/home/history", "/home/tray"];
+const TAB_ROOTS = ["/home", "/home/categories", "/home/search", "/home/shops", "/home/account", "/home/artworks", "/home/history", "/home/tray"];
 
 /**
  * A page's title with a back button. On phones the app header has the back

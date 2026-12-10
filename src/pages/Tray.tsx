@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Printer, Storefront, Trash } from "@phosphor-icons/react";
+import { Plus, Printer, ShoppingCart, Storefront, Trash } from "@phosphor-icons/react";
 import { ActionBar, BarTotal, Button, EmptyState } from "../components/ui";
 import { toast } from "react-toastify";
 import { PageHeader } from "../components/common/PageHeader";
@@ -89,17 +89,17 @@ export const Tray = () => {
 	if (cart.length === 0) {
 		return (
 			<EmptyState
-				icon={<Printer size={26} />}
-				title="Your tray is empty"
-				body="Choose a product, set it up, and add it here to order."
-				action={<Button onClick={() => navigate("/home")}>Browse products</Button>}
+				icon={<ShoppingCart size={26} />}
+				title="Your cart is empty"
+				body="Browse products and add them to your cart."
+				action={<Button onClick={() => navigate("/home")}>Start shopping</Button>}
 			/>
 		);
 	}
 
 	return (
 		<div className="w-full max-w-2xl mx-auto">
-			<PageHeader title="Your tray" />
+			<PageHeader title="Your cart" />
 
 			{/* Who's printing it */}
 			<div className="flex items-center gap-3 pb-3 border-b border-line">

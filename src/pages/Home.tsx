@@ -1,28 +1,33 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MagnifyingGlass, Storefront } from "@phosphor-icons/react";
-import { AssistantSpotlight } from "../components/assistant/AssistantSpotlight";
+import { useQuery } from "@tanstack/react-query";
+import { CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { ActiveOrdersStrip } from "../components/order/ActiveOrdersStrip";
 import { InstallBanner } from "../components/pwa/InstallBanner";
 import { PromoCarousel } from "../components/banners/PromoCarousel";
 import { useGeolocation } from "../hooks/useGeolocation";
 import { useCategories } from "../hooks/useCategories";
 import { useMarketplaceVendors } from "../hooks/useMarketplace";
-import { CategoryCardHorizontal } from "../components/CategoryCardHorizontal";
+import { searchServices } from "../services/serviceSearchApi";
 import { HorizontalScrollSection } from "../components/HorizontalScrollSection";
 import { VendorCard } from "../components/marketplace/VendorCard";
-import { Field, ListRow, SectionHeader, Thumb } from "../components/ui";
+import { CategoryCircle, CustomQuoteBanner, ProductGrid, ProductGridSkeleton } from "../components/catalogue/Marketplace";
+import { categoryImages, tileFromSearch } from "../components/catalogue/productTiles";
+import { Field, SectionHeader, Skeleton } from "../components/ui";
 
-/**
- * Two ways to order: let Printdecore handle it (the catalogue, or the Print
- * Assistant for anything unusual), or choose a shop and order at its prices.
- */
+/** The storefront: search, offers, categories, best sellers and shops near the customer */
 export const Home = () => {
 	const navigate = useNavigate();
 	const [search, setSearch] = useState("");
 	const { userLocation } = useGeolocation();
 	const { data: categories = [], isLoading: categoriesLoading } = useCategories();
 	const { data: shops = [] } = useMarketplaceVendors(userLocation);
+	const { data: popular = [], isLoading: productsLoading } = useQuery({
+		queryKey: ["serviceSearch", ""],
+		queryFn: () => searchServices({ limit: 30 }),
+	});
+	const images = categoryImages(categories);
+	const products = popular.map((p) => tileFromSearch(p, images));
 	// Shops customers have rated, best first; a row only when there's something to compare
 	const topRated = shops
 		.filter((s) => s.rating.count > 0 && s.isOpenNow !== false)
@@ -44,52 +49,59 @@ export const Home = () => {
 						type="search"
 						value={search}
 						onChange={(e) => setSearch(e.target.value)}
-						placeholder="Business cards, banners, flyers…"
-						aria-label="Search products"
+						placeholder="Search products and shops"
+						aria-label="Search products and shops"
 						leading={<MagnifyingGlass size={18} />}
 					/>
 				</form>
 			</div>
 
+			<PromoCarousel />
 			<ActiveOrdersStrip />
 			<InstallBanner />
-			<AssistantSpotlight />
 
-			{!categoriesLoading && categories.length > 0 && (
-				<HorizontalScrollSection title="Order through Printdecore" subtitle="We find a printer near you and handle it">
-					{categories.map((category) => (
-						<CategoryCardHorizontal
-							key={category.id}
-							category={category}
-							onCategoryClick={(id) => navigate(`/home/category/${id}?name=${encodeURIComponent(category.name)}`)}
-						/>
-					))}
+			{(categoriesLoading || categories.length > 0) && (
+				<HorizontalScrollSection title="Shop by category" showAllLink="/home/categories">
+					{categoriesLoading
+						? Array.from({ length: 6 }, (_, i) => (
+								<span key={i} className="shrink-0 w-[76px] flex flex-col items-center gap-1.5">
+									<Skeleton className="w-16 h-16 rounded-full" />
+									<Skeleton className="h-3 w-12" />
+								</span>
+							))
+						: categories.map((c) => <CategoryCircle key={c.id} category={c} />)}
 				</HorizontalScrollSection>
 			)}
 
-			<PromoCarousel />
-
-			{shops.length === 0 && <section className="mb-7">
-				<SectionHeader title="Order from a shop" />
-				<ListRow
-					leading={<Thumb size={44}><Storefront size={22} /></Thumb>}
-					title="Choose a print shop"
-					sub="Their prices, paid now, ready by a set time"
-					onClick={() => navigate("/home/shops")}
-					divider={false}
+			<section className="mb-8">
+				<SectionHeader
+					title="Best sellers"
+					action={<>See all <CaretRight size={14} weight="bold" /></>}
+					onAction={() => navigate("/home/search")}
+					className="mb-3"
 				/>
-			</section>}
+				{productsLoading ? <ProductGridSkeleton count={4} /> : <ProductGrid products={products.slice(0, 8)} />}
+			</section>
+
+			<CustomQuoteBanner className="mb-8" />
 
 			{shops.length > 0 && (
-				<HorizontalScrollSection title="Print shops near you" subtitle="Order at their prices and pay now" showAllLink="/home/shops">
+				<HorizontalScrollSection title={userLocation ? "Shops near you" : "Print shops"} showAllLink="/home/shops">
 					{shops.slice(0, 10).map((shop) => (
 						<VendorCard key={shop.id} vendor={shop} compact onClick={() => navigate(`/home/shops/${shop.id}`)} />
 					))}
 				</HorizontalScrollSection>
 			)}
 
+			{products.length > 8 && (
+				<section className="mb-8">
+					<SectionHeader title="More to explore" className="mb-3" />
+					<ProductGrid products={products.slice(8, 20)} />
+				</section>
+			)}
+
 			{topRated.length >= 2 && (
-				<HorizontalScrollSection title="Top-rated" subtitle="What customers rate highest" showAllLink="/home/shops">
+				<HorizontalScrollSection title="Top-rated shops" showAllLink="/home/shops">
 					{topRated.map((shop) => (
 						<VendorCard key={shop.id} vendor={shop} compact onClick={() => navigate(`/home/shops/${shop.id}`)} />
 					))}
