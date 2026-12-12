@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { CaretDown, CaretRight, Clock, MapPin, Phone, Star, Storefront } from "@phosphor-icons/react";
+import { CaretDown, CaretRight, Clock, MapPin, Star, Storefront } from "@phosphor-icons/react";
 import { Button, EmptyState, RowSkeleton, SectionHeader, Skeleton } from "../components/ui";
 import { useCategories } from "../hooks/useCategories";
 import { ProductGrid } from "../components/catalogue/Marketplace";
@@ -75,7 +75,7 @@ export const Shop = () => {
 				{shop.distanceKm !== undefined && <span>· {shop.distanceKm} km away</span>}
 			</p>
 
-			{/* Facts: hours, address, phone — one hairline list */}
+			{/* Facts: hours and address — one hairline list */}
 			<div className="mt-4 border-t border-line">
 				{open && (
 					<>
@@ -114,13 +114,6 @@ export const Shop = () => {
 						<MapPin size={18} className="text-ink-2" />
 						<span className="flex-1 min-w-0 truncate">{shop.address}</span>
 						{mapsUrl && <CaretRight size={14} className="text-ink-3" />}
-					</a>
-				)}
-				{shop.phoneNumber && (
-					<a href={`tel:${shop.phoneNumber}`} className="num flex items-center gap-3 py-3 border-b border-line text-sm text-ink">
-						<Phone size={18} className="text-ink-2" />
-						<span className="flex-1">{shop.phoneNumber}</span>
-						<span className="font-semibold">Call</span>
 					</a>
 				)}
 			</div>
