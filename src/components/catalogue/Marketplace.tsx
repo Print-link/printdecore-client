@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { FileMagnifyingGlass, Image as ImageIcon, SquaresFour } from "@phosphor-icons/react";
+import { Image as ImageIcon, SquaresFour } from "@phosphor-icons/react";
+import { AssistantBanner } from "../assistant/AssistantBanner";
 import type { Category } from "../../services/orderApi";
 import type { ProductTile } from "./productTiles";
 import { ghs } from "../../utils/ghs";
@@ -126,25 +127,5 @@ export const ShortcutTile = ({ icon, title, href }: { icon: ReactNode; title: st
 
 /* ─── Custom quote ─── */
 
-/** For jobs that aren't in the catalogue: a request for quotation */
-export const CustomQuoteBanner = ({ className = "" }: { className?: string }) => {
-	const navigate = useNavigate();
-	return (
-		<div className={`flex items-center gap-3.5 rounded-xl bg-fill p-3.5 ${className}`}>
-			<span className="w-12 h-12 shrink-0 rounded-lg bg-brand-tint text-brand-ink flex items-center justify-center">
-				<FileMagnifyingGlass size={24} />
-			</span>
-			<span className="flex-1 min-w-0">
-				<span className="block text-sm font-semibold text-ink">Can't find what you need?</span>
-				<span className="block text-xs text-ink-2">Request a quote and get prices from printers.</span>
-			</span>
-			<button
-				type="button"
-				onClick={() => navigate("/home/print-assistant/form")}
-				className="tap shrink-0 h-8 px-3.5 rounded-full bg-brand hover:bg-brand-press text-black text-xs font-semibold"
-			>
-				Get Quote
-			</button>
-		</div>
-	);
-};
+/** For jobs that aren't in the catalogue: the Print Assistant banner */
+export const CustomQuoteBanner = ({ className = "" }: { className?: string }) => <AssistantBanner className={className} />;

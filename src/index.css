@@ -426,3 +426,20 @@ textarea.chat-input:focus { outline: none; }
 .auth-rise { animation: auth-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes auth-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .auth-rise { animation: none; } }
+
+/* Print Assistant banner: on hover the sheets lift apart and the coin rises */
+.assistant-banner .ab-lift-1,
+.assistant-banner .ab-lift-2,
+.assistant-banner .ab-coin {
+	transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+	.assistant-banner:hover .ab-lift-1 { transform: translateY(-3px); }
+	.assistant-banner:hover .ab-lift-2 { transform: translateY(-8px); }
+	.assistant-banner:hover .ab-coin { transform: translateY(-6px) rotate(-8deg); transform-origin: 113px 33px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.assistant-banner .ab-lift-1,
+	.assistant-banner .ab-lift-2,
+	.assistant-banner .ab-coin { transition: none; }
+}
