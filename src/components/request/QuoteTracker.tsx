@@ -5,12 +5,12 @@ import { Button } from "../ui";
 import { AlertsButton } from "../pwa/AlertsButton";
 
 /**
- * How long a reply usually takes, in minutes. The copy promises these, so
- * keep them true: "confirm" matches the "about 10 minutes" the order card
- * already promises; "quote" is a custom job priced by a person; "accept" is
- * a paid shop order waiting for the shop to accept it.
+ * How long a reply usually takes, in minutes. Only for orders the server isn't
+ * finding a shop for (older ones): the rest show their real deadline, in
+ * ShopSearch. "confirm" matches a shop's 5 minutes to accept and "quote" its
+ * 30 to send a price; "accept" is an order paid before shops accepted first.
  */
-const TYPICAL_MINUTES = { confirm: 10, quote: 30, accept: 15 } as const;
+const TYPICAL_MINUTES = { confirm: 5, quote: 30, accept: 15 } as const;
 
 type Kind = keyof typeof TYPICAL_MINUTES;
 
@@ -20,6 +20,36 @@ const ago = (ms: number) => {
 	if (m < 60) return `${m} min ago`;
 	const h = Math.floor(m / 60);
 	return h < 24 ? `${h} h ${m % 60} min ago` : `${Math.floor(h / 24)} day${h >= 48 ? "s" : ""} ago`;
+};
+
+/** Where a wait is: the first step done, the second happening now */
+export const WaitSteps = ({ steps: [received, active, next, later], next: nextNote }: { steps: [string, string, string, string]; next: string }) => {
+	const steps = [
+		{ label: received, note: "", state: "done" as const },
+		{ label: active, note: "Now", state: "active" as const },
+		{ label: next, note: nextNote, state: "next" as const },
+		{ label: later, note: "", state: "later" as const },
+	];
+	return (
+		<ol className="mt-4">
+			{steps.map((s, i) => (
+				<li key={s.label} className="relative flex gap-3 pb-3.5 last:pb-0">
+					{i < steps.length - 1 && <span className={`absolute left-[9px] top-5 bottom-0 w-px ${s.state === "done" ? "bg-ok" : "bg-line-strong"}`} aria-hidden />}
+					<span
+						className={`relative z-[1] w-[19px] h-[19px] shrink-0 rounded-full flex items-center justify-center ${
+							s.state === "done" ? "bg-ok text-white" : s.state === "active" ? "bg-brand" : "bg-surface border-[1.5px] border-line-strong"
+						}`}
+					>
+						{s.state === "done" ? <Check size={11} weight="bold" /> : s.state === "active" ? <span className="w-1.5 h-1.5 rounded-full bg-black" /> : null}
+					</span>
+					<span className="flex-1 min-w-0 flex items-baseline justify-between gap-3">
+						<span className={`text-sm ${s.state === "active" ? "font-semibold text-ink" : s.state === "done" ? "text-ink" : "text-ink-3"}`}>{s.label}</span>
+						{s.note && <span className={`shrink-0 text-xs ${s.state === "active" ? "font-semibold text-brand-ink" : "text-ink-3"}`}>{s.note}</span>}
+					</span>
+				</li>
+			))}
+		</ol>
+	);
 };
 
 /**
@@ -56,33 +86,23 @@ export const QuoteTracker = ({
 	const elapsed = Math.max(0, now - sentAt);
 	const typical = TYPICAL_MINUTES[kind] * 60000;
 	const late = elapsed > typical;
-	const who = shopName ?? "The Printdecore team";
 	// The current step fills with time, easing out: it never claims to be done
 	const fill = Math.min(0.92, 1 - Math.exp((-1.6 * elapsed) / typical));
 	const progress = 25 + 25 * fill;
 
 	const shop = shopName ?? "The shop";
-	const title = kind === "confirm" ? `${shop} is confirming your order` : kind === "accept" ? `${shop} is accepting your order` : "Your price is on its way";
+	const title = kind === "confirm" ? `${shop} is confirming your order` : kind === "accept" ? `${shop} is reviewing your order` : "Your quote is being prepared";
 	const timing = late
-		? "Taking a little longer than usual — it's still being worked on, and you'll be alerted the moment it's ready."
+		? "This is taking longer than usual. We'll notify you when there's an update."
 		: kind === "quote"
-			? `Most prices arrive within ${TYPICAL_MINUTES.quote} minutes.`
+			? `Most quotes are ready within ${TYPICAL_MINUTES.quote} minutes.`
 			: `Usually ${kind === "accept" ? "accepted" : "confirmed"} within ${TYPICAL_MINUTES[kind]} minutes.`;
 
 	const STEPS: Record<Kind, [string, string, string, string]> = {
-		quote: ["Request received", `${who} is pricing your job`, "Your price arrives", "You pay, printing starts"],
-		confirm: ["Order received", `${who} is checking price and stock`, "Confirmed — ready-by time set", "Printing starts"],
-		accept: ["Paid — order received", `${who} is reviewing your order`, "Accepted — ready-by time set", "Printing starts"],
+		quote: ["Request received", "Quote in preparation", "Review quote and pay", "Production starts"],
+		confirm: ["Order placed", "Price and availability check", "Payment", "Production starts"],
+		accept: ["Payment received", "Shop review", "Estimated ready time confirmed", "Production starts"],
 	};
-	const [received, active, next, later] = STEPS[kind];
-	const steps = [
-		// When it was sent is in "Sent … ago" above, so no time here
-		{ label: received, note: "", state: "done" as const },
-		{ label: active, note: "Now", state: "active" as const },
-		{ label: next, note: "Next — we'll alert you", state: "next" as const },
-		{ label: later, note: "", state: "later" as const },
-	];
-
 	return (
 		<section className="mb-6 rounded-xl border border-line bg-surface p-4" aria-live="polite">
 			<div className="flex items-start gap-3">
@@ -106,34 +126,17 @@ export const QuoteTracker = ({
 					<div className="h-full rounded-full bg-brand transition-[width] duration-1000 ease-out" style={{ width: `${progress}%` }} />
 				</div>
 				<div className="num mt-1.5 flex justify-between text-xs text-ink-3">
-					<span>{lastChecked ? `Checked ${ago(now - lastChecked)}` : "Checking…"}</span>
-					<span>{late ? "Still on it" : "On track"}</span>
+					<span>{lastChecked ? `Updated ${ago(now - lastChecked)}` : "Updating…"}</span>
+					<span>{late ? "Taking longer than usual" : "On schedule"}</span>
 				</div>
 			</div>
 
-			<ol className="mt-4">
-				{steps.map((s, i) => (
-					<li key={s.label} className="relative flex gap-3 pb-3.5 last:pb-0">
-						{i < steps.length - 1 && <span className={`absolute left-[9px] top-5 bottom-0 w-px ${s.state === "done" ? "bg-ok" : "bg-line-strong"}`} aria-hidden />}
-						<span
-							className={`relative z-[1] w-[19px] h-[19px] shrink-0 rounded-full flex items-center justify-center ${
-								s.state === "done" ? "bg-ok text-white" : s.state === "active" ? "bg-brand" : "bg-surface border-[1.5px] border-line-strong"
-							}`}
-						>
-							{s.state === "done" ? <Check size={11} weight="bold" /> : s.state === "active" ? <span className="w-1.5 h-1.5 rounded-full bg-black" /> : null}
-						</span>
-						<span className="flex-1 min-w-0 flex items-baseline justify-between gap-3">
-							<span className={`text-sm ${s.state === "active" ? "font-semibold text-ink" : s.state === "done" ? "text-ink" : "text-ink-3"}`}>{s.label}</span>
-							{s.note && <span className={`shrink-0 text-xs ${s.state === "active" ? "font-semibold text-brand-ink" : "text-ink-3"}`}>{s.note}</span>}
-						</span>
-					</li>
-				))}
-			</ol>
+			<WaitSteps steps={STEPS[kind]} next="Next" />
 			<div className="mt-4 flex flex-wrap gap-2">
 				<AlertsButton />
 				{onAddDetails && (
 					<Button variant="secondary" size="sm" onClick={onAddDetails} icon={<ChatCircleText size={15} />}>
-						Add details while you wait
+						Add details
 					</Button>
 				)}
 			</div>

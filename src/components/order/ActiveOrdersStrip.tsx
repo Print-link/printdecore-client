@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CaretRight, CreditCard, HourglassMedium, MapPin, Printer, Truck } from "@phosphor-icons/react";
+import { CaretRight, CreditCard, HourglassMedium, MapPin, Storefront, Printer, Truck } from "@phosphor-icons/react";
+import { orderRef } from "../../utils/orderRef";
 import { useActiveOrders, type ActiveOrder } from "../../hooks/useActiveOrders";
 
 const since = (at: string, now: number) => {
@@ -12,7 +13,8 @@ const since = (at: string, now: number) => {
 };
 
 const look = (a: ActiveOrder) => {
-	if (a.toPay) return { Icon: CreditCard, dot: "bg-bad", label: "Needs you", cta: "Pay" };
+	if (a.toPay) return { Icon: CreditCard, dot: "bg-bad", label: "Payment due", cta: "Pay" };
+	if (a.asking) return { Icon: Storefront, dot: "bg-bad", label: "Action required", cta: "Review" };
 	if (a.ready) return { Icon: a.order.status === "OUT_FOR_DELIVERY" ? Truck : MapPin, dot: "bg-ok", label: "Ready", cta: "View" };
 	if (a.waiting) return { Icon: HourglassMedium, dot: "bg-brand", label: "In progress", cta: "Track" };
 	return { Icon: Printer, dot: "bg-brand", label: "In progress", cta: "Track" };
@@ -46,12 +48,12 @@ export const ActiveOrdersStrip = () => {
 				</span>
 				<span className="flex-1 min-w-0">
 					<span className="block truncate text-xs text-ink-2">
-						<span className={`font-semibold ${top.toPay ? "text-bad" : "text-ink"}`}>{label}</span> · <span className="num">#{top.order.id.slice(0, 8).toUpperCase()}</span>
+						<span className={`font-semibold ${top.toPay || top.asking ? "text-bad" : "text-ink"}`}>{label}</span> · <span className="num">{orderRef(top.order.id)}</span>
 					</span>
 					<span className="block truncate text-base font-semibold text-ink">{top.line}</span>
 					<span className="block text-xs text-ink-3">Placed {since(top.order.createdAt, now)}</span>
 				</span>
-				<span className={`shrink-0 inline-flex items-center gap-1 h-9 px-3 rounded-lg text-sm font-semibold ${top.toPay ? "bg-bad text-white" : "bg-fill text-ink"}`}>
+				<span className={`shrink-0 inline-flex items-center gap-1 h-9 px-3 rounded-lg text-sm font-semibold ${top.toPay || top.asking ? "bg-bad text-white" : "bg-fill text-ink"}`}>
 					{cta} <CaretRight size={12} weight="bold" />
 				</span>
 			</button>

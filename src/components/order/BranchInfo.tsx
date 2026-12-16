@@ -20,7 +20,7 @@ export const BranchInfo = ({ branch }: BranchInfoProps) => {
 		<div className="py-5 border-t border-line">
 			<div className="flex items-center gap-2.5 mb-4">
 				<h3 className="text-lg font-bold title-tight text-ink">
-					Branch
+					Print shop
 				</h3>
 			</div>
 			<div className="space-y-3">

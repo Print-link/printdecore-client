@@ -1,34 +1,19 @@
-import { Info } from "@phosphor-icons/react";
+import { Storefront } from "@phosphor-icons/react";
 
 interface DeliveryNoticeProps {
 	hasLocation: boolean;
 }
 
-export const DeliveryNotice = ({ hasLocation }: DeliveryNoticeProps) => {
-	return (
-		<div className="bg-brand-tint rounded-xl p-5">
-			<div className="flex items-start gap-3.5">
-				<div className="flex-1">
-					<div className="flex items-center gap-2 mb-1.5">
-						<h3 className="text-sm font-bold text-ink">
-							Pickup Required
-						</h3>
-						<Info size={14} weight="regular" className="text-brand-ink" />
-					</div>
-					<p className="text-sm text-ink-2 leading-relaxed">
-						Delivery service is currently not available. Please visit the
-						print station to collect your order.
-						{hasLocation && (
-							<>
-								{" "}
-								Use the{" "}
-								<span className="font-semibold text-ink">"Get Directions"</span> button
-								above to navigate there.
-							</>
-						)}
-					</p>
-				</div>
-			</div>
+/** For orders the customer collects */
+export const DeliveryNotice = ({ hasLocation }: DeliveryNoticeProps) => (
+	<div className="flex items-start gap-3 rounded-xl bg-fill p-4">
+		<Storefront size={20} className="mt-0.5 shrink-0 text-ink-2" />
+		<div className="min-w-0">
+			<h3 className="text-sm font-semibold text-ink">Customer pickup</h3>
+			<p className="mt-0.5 text-sm text-ink-2">
+				We'll notify you when your order is ready to collect. Please bring your order number.
+				{hasLocation && " Select Directions above for the route to the shop."}
+			</p>
 		</div>
-	);
-};
+	</div>
+);

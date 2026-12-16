@@ -5,6 +5,8 @@ import { PaperPlaneRight, Paperclip, SpinnerGap } from "@phosphor-icons/react";
 import { toast } from "react-toastify";
 import { PageHeader } from "../components/common/PageHeader";
 import { ArrivedBanner, QuoteTracker } from "../components/request/QuoteTracker";
+import { ShopSearch } from "../components/request/ShopSearch";
+import { isSearching } from "../services/dispatchApi";
 import { useArrivalAlert } from "../hooks/useArrivalAlert";
 import { useOrder } from "../hooks/useOrders";
 import { detailLines, getPrintRequest, getRequestMessages, sendRequestMessage } from "../services/printRequestApi";
@@ -14,9 +16,10 @@ import { money } from "../services/pricingApi";
 const WAITING = ["PENDING", "CONFIRMING_AVAILABILITY"];
 
 const STATUS: Record<string, string> = {
-	PENDING: "Waiting for a quote",
-	CONFIRMING_AVAILABILITY: "Confirming price and availability",
-	QUOTED: "Price ready — pay from your order",
+	PENDING: "Quote requested",
+	CONFIRMING_AVAILABILITY: "Awaiting acceptance",
+	AWAITING_PAYMENT: "Payment due",
+	QUOTED: "Quote ready",
 	PAID: "Paid",
 	RECEIVED: "Received by the printer",
 	IN_PROGRESS: "Being printed",
@@ -37,25 +40,27 @@ export const PrintRequestDetails = () => {
 	const [sending, setSending] = useState(false);
 	const messageInput = useRef<HTMLInputElement>(null);
 
-	const { data: request, isLoading, isError, dataUpdatedAt } = useQuery({
+	const { data: request, isLoading, isError, dataUpdatedAt, refetch } = useQuery({
 		queryKey: ["printRequest", id],
 		queryFn: () => getPrintRequest(id!),
 		enabled: !!id,
 		// While it waits for a price, check often so the news lands the moment it's in
-		refetchInterval: (q) => (WAITING.includes(q.state.data?.orderStatus ?? "") ? 10_000 : false),
+		refetchInterval: (q) => (isSearching(q.state.data?.dispatch) ? 4_000 : WAITING.includes(q.state.data?.orderStatus ?? "") ? 10_000 : false),
 		refetchOnWindowFocus: true,
 	});
 	// The shop on it, for an order placed with a shop
 	const { data: order } = useOrder(request?.orderId);
 	const branch = order as { channel?: string; branch?: { name?: string } } | null | undefined;
-	const shopName = branch?.channel === "marketplace" ? branch.branch?.name : undefined;
+	const dispatch = request?.dispatch;
+	const shopName = dispatch ? dispatch.shopName : branch?.channel === "marketplace" ? branch.branch?.name : undefined;
 
 	const waiting = WAITING.includes(request?.orderStatus ?? "");
+	const toPay = request?.orderStatus === "AWAITING_PAYMENT";
 	const cancelled = request?.orderStatus === "CANCELLED";
 	const arrived = useArrivalAlert(
 		// A cancellation isn't news to celebrate
 		request ? (waiting ? true : cancelled ? undefined : false) : undefined,
-		request?.orderStatus === "QUOTED" ? "Your price is ready — review it and pay" : "Your order is confirmed"
+		request?.orderStatus === "QUOTED" ? "Your quote is ready to review" : toPay ? `${shopName ?? "A print shop"} accepted your order` : "Your order is confirmed"
 	);
 	const { data: messages = [] } = useQuery({
 		queryKey: ["printRequestMessages", id],
@@ -63,6 +68,11 @@ export const PrintRequestDetails = () => {
 		enabled: !!id,
 		refetchInterval: 15000,
 	});
+
+	const addDetails = () => {
+		messageInput.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+		messageInput.current?.focus({ preventScroll: true });
+	};
 
 	const send = async () => {
 		if (!id || !message.trim()) return;
@@ -95,30 +105,32 @@ export const PrintRequestDetails = () => {
 		<div className="w-full max-w-2xl mx-auto">
 			<PageHeader title={request.serviceName ?? "Your request"} subtitle={`Request ${request.requestNumber}`} />
 
-			{waiting && (
+			{waiting && dispatch && request.orderId && (
+				<ShopSearch orderId={request.orderId} dispatch={dispatch} lastChecked={dataUpdatedAt} onRefresh={refetch} onAddDetails={addDetails} />
+			)}
+			{waiting && !dispatch && (
 				<QuoteTracker
 					kind={request.orderStatus === "CONFIRMING_AVAILABILITY" ? "confirm" : "quote"}
 					createdAt={request.createdAt}
 					shopName={shopName}
 					lastChecked={dataUpdatedAt}
-					onAddDetails={() => {
-						messageInput.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-						messageInput.current?.focus({ preventScroll: true });
-					}}
+					onAddDetails={addDetails}
 				/>
 			)}
 			{arrived && !waiting && (
 				<ArrivedBanner
-					title={request.orderStatus === "QUOTED" ? "Your price is ready" : "Your order is confirmed"}
+					title={request.orderStatus === "QUOTED" ? "Your quote is ready" : toPay ? `${shopName ?? "A print shop"} accepted your order` : "Your order is confirmed"}
 					text={
 						request.orderStatus === "QUOTED"
-							? "Review it and pay to start printing."
-							: `${shopName ?? "The shop"} has confirmed it and set a ready-by time.`
+							? "Review it and complete payment to start production."
+							: toPay
+								? "Complete payment to start production."
+								: `${shopName ?? "The shop"} has confirmed your order.`
 					}
 					action={
 						request.orderId && (
 							<Link to={`/home/order/${request.orderId}`} className="tap inline-flex items-center h-10 px-4 rounded-xl bg-brand text-black text-sm font-semibold">
-								{request.orderStatus === "QUOTED" ? "Review price and pay" : "View order"}
+								{request.orderStatus === "QUOTED" ? "Review quote" : toPay ? "Go to payment" : "View order"}
 							</Link>
 						)
 					}
@@ -144,7 +156,7 @@ export const PrintRequestDetails = () => {
 					)}
 					<div>
 						<dt className="inline text-ink-2">{request.fulfilmentType === "pickup" ? "Pickup" : "Delivery"}: </dt>
-						<dd className="inline">{request.fulfilmentType === "pickup" ? "you'll collect it" : request.deliveryAddress}</dd>
+						<dd className="inline">{request.fulfilmentType === "pickup" ? "Collect from the shop" : request.deliveryAddress}</dd>
 					</div>
 				</dl>
 				{detailLines(request.additionalDetails).length > 0 && (
@@ -170,14 +182,14 @@ export const PrintRequestDetails = () => {
 						to={`/home/order/${request.orderId}`}
 						className="tap mt-4 inline-flex items-center h-11 px-4 bg-brand hover:bg-brand-press text-black text-sm font-semibold rounded-xl"
 					>
-						{request.orderStatus === "QUOTED" ? "Review price and pay" : "View order"}
+						{request.orderStatus === "QUOTED" ? "Review quote" : toPay ? "Go to payment" : "View order"}
 					</Link>
 				)}
 			</div>
 
 			<h2 className="text-lg font-bold title-tight text-ink mb-3">Messages</h2>
 			<div className="space-y-2 mb-3">
-				{messages.length === 0 && <p className="text-sm text-ink-2">Questions about this job? Message the team here.</p>}
+				{messages.length === 0 && <p className="text-sm text-ink-2">Have a question about this request? Send us a message.</p>}
 				{messages.map((m) => {
 					const mine = m.senderType === "customer";
 					const quote = m.cardType === "quote" && m.cardPayload?.amount !== undefined;
@@ -188,7 +200,7 @@ export const PrintRequestDetails = () => {
 									mine ? "bg-brand text-black rounded-br-md" : "bg-fill text-ink rounded-bl-md"
 								}`}
 							>
-								{quote && <p className="font-bold">Price: {money(m.cardPayload!.amount!)}</p>}
+								{quote && <p className="font-bold">Quote: {money(m.cardPayload!.amount!)}</p>}
 								{m.body && <p className="whitespace-pre-wrap">{m.body}</p>}
 								<p className={`num text-xs mt-1 ${mine ? "opacity-60" : "text-ink-3"}`}>{new Date(m.createdAt).toLocaleString()}</p>
 							</div>

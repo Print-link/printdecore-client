@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { ArrivedBanner, QuoteTracker } from "../components/request/QuoteTracker";
+import { ShopSearch } from "../components/request/ShopSearch";
+import type { Dispatch } from "../services/dispatchApi";
 import { useArrivalAlert } from "../hooks/useArrivalAlert";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -101,6 +103,7 @@ interface OrderDetailsData {
 	paymentStatus?: string;
 	declineReason?: string;
 	refundStatus?: string;
+	dispatch?: Dispatch;
 }
 
 export const OrderDetails = () => {
@@ -113,15 +116,20 @@ export const OrderDetails = () => {
 	const [submittingReport, setSubmittingReport] = useState(false);
 
 	// TanStack Query hooks
-	const { data: orderData, isLoading, error, dataUpdatedAt } = useOrder(id);
+	const { data: orderData, isLoading, error, dataUpdatedAt, refetch } = useOrder(id);
 	const order = orderData as OrderDetailsData | null;
 	// Waiting on the shop (or the team): show it moving, and celebrate when it lands
-	// PAID: a shop order, paid up front, waiting for the shop to accept it
-	const waiting = order?.status === "PENDING" || order?.status === "CONFIRMING_AVAILABILITY" || (order?.status === "PAID" && order?.channel === "marketplace");
+	const dispatch = order?.dispatch;
+	// A price the customer turned down has its own panel, with what they can do next
+	const priceTurnedDown = dispatch?.state === "accepted" && dispatch.canFindAnother;
+	// PAID without a dispatch: an older shop order, paid before the shop accepted it
+	const waiting = order?.status === "PENDING" || order?.status === "CONFIRMING_AVAILABILITY" || (order?.status === "PAID" && order?.channel === "marketplace" && !dispatch);
+	const shopName = dispatch ? dispatch.shopName : order?.channel === "marketplace" ? order.branch?.name : undefined;
 	const arrived = useArrivalAlert(
 		order ? (waiting ? true : order.status === "CANCELLED" ? undefined : false) : undefined,
-		order?.status === "QUOTED" ? "Your price is ready — review it and pay" : order?.status === "AWAITING_PAYMENT" ? "Your order is confirmed — pay to start" : "Your order is accepted"
+		order?.status === "QUOTED" ? "Your quote is ready to review" : order?.status === "AWAITING_PAYMENT" ? `${shopName ?? "A print shop"} accepted your order` : "Your order was accepted"
 	);
+	const shopKnown = !dispatch || !!dispatch.shopName;
 	const { data: orderItems = [], isLoading: loadingItems } = useOrderItems(
 		order?.id || id
 	);
@@ -260,17 +268,21 @@ export const OrderDetails = () => {
 				className="mb-4 hidden md:flex items-center text-sm text-ink-2 hover:text-ink transition-colors"
 			>
 				<ArrowLeft size={16} weight="bold" className="mr-2" />
-				Back to History
+				My orders
 			</button>
 
 			{/* Header Section */}
 			<OrderHeader
+				orderId={order.id || id}
 				declineReason={order.declineReason}
 				fulfilmentType={order.fulfilmentType}
 				readyBy={order.estimatedCompletionTime}
-				shopName={order.channel === "marketplace" ? order.branch?.name : undefined}
+				shopName={shopName}
+				dispatch={dispatch}
+				shopAccepted={!!dispatch}
 				status={order.status}
-				totalPrice={order.totalPrice}
+				// The payment card states the amount, next to its button
+				totalPrice={order.status === "QUOTED" || order.status === "PENDING" || (order.status === "AWAITING_PAYMENT" && order.channel === "marketplace") ? undefined : order.totalPrice}
 				createdAt={order.createdAt}
 				hasLocation={hasLocation}
 				onGetDirections={handleGetDirections}
@@ -278,21 +290,22 @@ export const OrderDetails = () => {
 				hideNote={waiting}
 			/>
 
-			{waiting && (
+			{waiting && dispatch && !priceTurnedDown && <ShopSearch orderId={(order.id || id)!} dispatch={dispatch} lastChecked={dataUpdatedAt} onRefresh={refetch} />}
+			{waiting && !dispatch && (
 				<QuoteTracker
 					kind={order.status === "CONFIRMING_AVAILABILITY" ? "confirm" : order.status === "PAID" ? "accept" : "quote"}
 					createdAt={order.createdAt}
-					shopName={order.channel === "marketplace" ? order.branch?.name : undefined}
+					shopName={shopName}
 					lastChecked={dataUpdatedAt}
 				/>
 			)}
 			{arrived && !waiting && (
 				<ArrivedBanner
-					title={order.status === "QUOTED" ? "Your price is ready" : order.status === "AWAITING_PAYMENT" ? "Your order is confirmed" : "Your order is accepted"}
+					title={order.status === "QUOTED" ? "Your quote is ready" : order.status === "AWAITING_PAYMENT" ? `${shopName ?? "A print shop"} accepted your order` : "Your order was accepted"}
 					text={
 						order.status === "QUOTED" || order.status === "AWAITING_PAYMENT"
-							? "Review it below and pay to start printing."
-							: `${order.branch?.name ?? "The shop"} has accepted it${order.estimatedCompletionTime ? " and set a ready-by time" : ""}.`
+							? "Complete payment below to start production."
+							: `${order.branch?.name ?? "The shop"} has started work on your order${order.estimatedCompletionTime ? " and set an estimated ready time" : ""}.`
 					}
 				/>
 			)}
@@ -307,7 +320,7 @@ export const OrderDetails = () => {
 
 					{printRequest && <PrintRequestSpec request={printRequest} />}
 
-					{!printRequest && <CategoryInfo category={category as Category} />}
+					{!printRequest && category && <CategoryInfo category={category as Category} />}
 
 					{isResultsChecker && (
 						<ResultsCheckerInfo
@@ -346,17 +359,18 @@ export const OrderDetails = () => {
 						executedByModel={order.executedByModel}
 					/>
 
-					{order.branch && <BranchInfo branch={order.branch} />}
+					{/* While shops are being asked, it isn't any one shop's order yet */}
+					{order.branch && shopKnown && <BranchInfo branch={order.branch} />}
 
 					{executedBy && <ExecutedByInfo executedBy={executedBy} />}
 				</div>
 			</div>
 
-			{/* Delivery Notice — a request's spec already says pickup or delivery */}
-			{!printRequest && <DeliveryNotice hasLocation={hasLocation} />}
+			{/* A request's spec already says pickup or delivery */}
+			{!printRequest && order.fulfilmentType !== "delivery" && <DeliveryNotice hasLocation={hasLocation} />}
 
 			{/* Rating Section */}
-			{order.branch?.id && (
+			{order.branch?.id && shopKnown && (
 				<div className="mt-6 pt-6 border-t border-line">
 					<BranchRatingSection
 						branchId={order.branch.id}

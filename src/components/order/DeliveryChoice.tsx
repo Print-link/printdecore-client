@@ -59,10 +59,10 @@ export const DeliveryChoice = ({ delivery, onChange, onContinue }: DeliveryChoic
 		<div className="space-y-4">
 			<div className="flex p-1 rounded-xl bg-fill" role="radiogroup" aria-label="Delivery or pickup">
 				<button type="button" role="radio" aria-checked={d.fulfilment === "delivery"} className={option(d.fulfilment === "delivery")} onClick={() => choose("delivery")}>
-					<Truck size={18} /> Deliver to me
+					<Truck size={18} /> Delivery
 				</button>
 				<button type="button" role="radio" aria-checked={d.fulfilment === "pickup"} className={option(d.fulfilment === "pickup")} onClick={() => choose("pickup")}>
-					<Storefront size={18} /> I'll pick it up
+					<Storefront size={18} /> Pickup
 				</button>
 			</div>
 

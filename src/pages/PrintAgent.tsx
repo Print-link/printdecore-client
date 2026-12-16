@@ -313,11 +313,7 @@ const AgentChat = ({ shop }: { shop?: ChatShop }) => {
 									setConversation(result.conversation);
 									writeSaved(shopId, null);
 									toast.success(
-										result.instantPrice
-											? "Order sent — the shop is confirming it"
-											: shop
-												? `Request sent — ${shop.name} will send you a price`
-												: "Request sent — we're preparing your quote"
+										shop ? `Order sent to ${shop.name}` : "Order sent. We're finding a print shop."
 									);
 									navigate(`/home/print-request/${result.printRequest.id}`);
 								} catch (err) {
@@ -705,21 +701,21 @@ const DraftCard = ({
 				<div className="mt-4 pt-4 border-t border-line">
 					<div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
 						<div>
-							<p className="text-sm text-ink-2">{draft.price ? "Total" : "Price"}</p>
-							<p className="num text-2xl font-bold title-tight text-ink whitespace-nowrap">{draft.price ? money(draft.price.total, draft.price.currency) : "Quote on request"}</p>
+							<p className="text-sm text-ink-2">{draft.price ? "Order total" : "Price"}</p>
+							<p className="num text-2xl font-bold title-tight text-ink whitespace-nowrap">{draft.price ? money(draft.price.total, draft.price.currency) : "To be quoted"}</p>
 						</div>
 						<span className="inline-flex items-center gap-1 whitespace-nowrap h-6 rounded-md bg-ok-tint px-2 text-xs font-semibold text-ok">
-							<ShieldCheck size={13} weight="fill" /> Nothing charged now
+							<ShieldCheck size={13} weight="fill" /> You won't be charged yet
 						</span>
 					</div>
 					<p className="mt-2 text-sm text-ink-2">
 						{draft.price
-							? "The shop confirms the price and availability in about 10 minutes, then you pay from your order."
+							? shopName
+								? `${shopName} has 5 minutes to accept your order. Once they do, you'll be asked to pay. If they don't, you can choose another shop.`
+								: "We'll send your order to nearby print shops. Once one accepts, you'll be asked to pay."
 							: shopName
-								? `${shopName} reviews your request and sends you a price. You only pay if you accept it.`
-								: draft.custom
-									? "Our team reviews your request, finds the right shop for it and sends you a price. You only pay if you accept it."
-									: "We'll send you a price for this. You only pay if you accept it."}
+								? `${shopName} will review your request and prepare a quote. You pay only if you accept it.`
+								: "We'll send your request to nearby print shops. The first to accept will prepare a quote, and you pay only if you accept it."}
 					</p>
 				</div>
 
@@ -744,7 +740,7 @@ const DraftCard = ({
 					className="tap mt-5 w-full flex items-center justify-center gap-2 h-12 bg-brand hover:bg-brand-press text-black text-base font-semibold rounded-xl"
 				>
 					{sending ? <SpinnerGap size={16} className="animate-spin" /> : <PaperPlaneRight size={16} weight="fill" />}
-					{draft.price ? "Confirm and send" : shopName ? `Send to ${shopName}` : draft.custom ? "Send custom request" : "Confirm and ask for a quote"}
+					{draft.price ? "Place order" : shopName ? `Send to ${shopName}` : draft.custom ? "Request a quote" : "Request a quote"}
 				</button>
 				{!ready && (
 					<p className="mt-2 text-xs text-center text-ink-2">

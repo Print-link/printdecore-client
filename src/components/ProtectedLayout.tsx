@@ -26,6 +26,7 @@ import { useActiveOrders } from "../hooks/useActiveOrders";
 import { detachPushOnSignOut } from "../pwa/push";
 import { ALERT_TEXT, useOrderAlerts } from "../hooks/useOrderAlerts";
 import { PushBridge } from "./pwa/PushBridge";
+import { FindShopPrompt } from "./request/FindShopPrompt";
 import { InstallGuide } from "./pwa/InstallGuide";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLocationAccess } from "../hooks/useLocationAccess";
@@ -420,6 +421,7 @@ export const ProtectedLayout = () => {
 			)}
 
 			<PushBridge signedIn={!!user} />
+			{user && <FindShopPrompt />}
 			<InstallGuide />
 
 		</div>

@@ -21,6 +21,8 @@ export type ActiveOrder = {
 	line: string;
 	/** Needs the customer to do something */
 	toPay: boolean;
+	/** Waiting for their answer: find another shop? */
+	asking: boolean;
 	/** Someone else is on it; the customer just waits */
 	waiting: boolean;
 	/** Ready to collect, or arriving */
@@ -29,20 +31,28 @@ export type ActiveOrder = {
 
 const shopOf = (o: Order) => (o as Order & { branch?: { name?: string } }).branch?.name;
 
+/** The shop didn't take it, or nobody has: the customer chooses what's next */
+const needsAnswer = (o: Order) => o.dispatch?.state === "asking_customer" || o.dispatch?.state === "unfilled";
+
 const describe = (o: Order): string => {
-	const shop = shopOf(o);
+	const d = o.dispatch;
+	const shop = d ? d.shopName : shopOf(o);
 	const total = o.totalPrice ? money(o.totalPrice) : "";
+	if (d?.state === "asking_customer") return "Find another print shop?";
+	if (d?.state === "unfilled") return "No print shop available yet";
+	if (d?.state === "broadcasting") return "Finding a print shop";
+	if (d?.state === "waiting_shop") return `Waiting for ${shop ?? "the shop"} to accept`;
 	switch (o.status) {
 		case "QUOTED":
-			return total ? `Price ready: ${total}` : "Your price is ready";
+			return total ? `Quote ready: ${total}` : "Your quote is ready";
 		case "AWAITING_PAYMENT":
-			return total ? `Confirmed: pay ${total}` : "Confirmed — pay to start";
+			return total ? `Pay ${total} to start production` : "Pay to start production";
 		case "PENDING":
-			return "Your price is on its way";
+			return d?.canFindAnother ? "Quote declined" : d && shop ? `${shop} is preparing your quote` : "Your quote is being prepared";
 		case "CONFIRMING_AVAILABILITY":
-			return `${shop ?? "The shop"} is confirming it`;
+			return `${shop ?? "The shop"} is confirming your order`;
 		case "PAID":
-			return o.channel === "marketplace" ? `${shop ?? "The shop"} is accepting it` : "Paid — printing starts soon";
+			return o.channel === "marketplace" && !d ? `${shop ?? "The shop"} is reviewing your order` : "Paid. Production starts soon";
 		case "READY_FOR_PICKUP":
 			return "Ready for pickup";
 		case "OUT_FOR_DELIVERY":
@@ -64,17 +74,18 @@ export const useActiveOrders = () => {
 	return useMemo(() => {
 		const active: ActiveOrder[] = orders
 			.filter((o) => RANK(o.status) < 9)
-			.sort((a, b) => RANK(a.status) - RANK(b.status) || new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime())
+			.sort((a, b) => (needsAnswer(a) ? 0 : RANK(a.status)) - (needsAnswer(b) ? 0 : RANK(b.status)) || new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime())
 			.map((order) => ({
 				order,
 				line: describe(order),
+				asking: needsAnswer(order),
 				toPay: TO_PAY.includes(order.status),
-				waiting: WAITING.includes(order.status),
+				waiting: WAITING.includes(order.status) && !needsAnswer(order),
 				ready: READY.includes(order.status),
 			}));
 		const toPay = active.filter((a) => a.toPay).length;
-		/** What the badges count: orders waiting on the customer (pay, collect, receive) */
-		const attention = toPay + active.filter((a) => a.ready).length;
+		/** What the badges count: orders waiting on the customer (answer, pay, collect, receive) */
+		const attention = toPay + active.filter((a) => a.asking).length + active.filter((a) => a.ready).length;
 		return { active, count: active.length, toPay, attention };
 	}, [orders]);
 };

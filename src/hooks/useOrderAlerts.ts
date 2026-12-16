@@ -9,8 +9,8 @@ export const ALERT_TEXT: Record<PushState, string> = {
 	unsupported: "Not available in this browser",
 	"needs-install": "Add the app to your Home Screen first",
 	denied: "Blocked in your browser settings",
-	off: "Get notified when your price is ready",
-	on: "On — even when the app is closed",
+	off: "Get notified about your orders",
+	on: "On, even when the app is closed",
 	unavailable: "Not available yet",
 };
 

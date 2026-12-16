@@ -75,8 +75,8 @@ export const getMarketplaceVendor = async (id: string): Promise<VendorProfile> =
 };
 
 /**
- * Place an order with a shop. The server prices it and returns the order
- * waiting for payment — pay it straight away with initializePayment({ metadata: { orderId } }).
+ * Place an order with a shop. The server prices it and gives the shop 5 minutes
+ * to accept. It's paid for from the order page once they have.
  */
 export const createMarketplaceOrder = async (input: {
 	branchId: string;

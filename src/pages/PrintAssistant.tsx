@@ -60,8 +60,8 @@ const toSelection = (r: ServiceSearchResult): Selection => ({
 
 /**
  * The Print Assistant: one short sheet — what, specs, delivery, review — for
- * a single job. Priced jobs are confirmed by the team in minutes; anything
- * without a price yet is sent as a quote request. Nothing is charged here.
+ * a single job. A shop accepts it first; anything without a price
+ * yet is priced by the shop that does. Nothing is charged here.
  */
 export const PrintAssistant = () => {
 	const navigate = useNavigate();
@@ -211,14 +211,16 @@ export const PrintAssistant = () => {
 
 				<SheetSection index={4} title="Review & send" state={stateOf("review")}>
 					<div className="rounded-xl bg-brand-tint p-4">
-						<p className="text-sm text-ink-2">{priced ? "Your price" : "Price"}</p>
-						<p className="text-2xl font-bold text-ink">{priced ? money(configured!.calculatedPrice!) : "Quote on request"}</p>
+						<p className="text-sm text-ink-2">{priced ? "Order total" : "Price"}</p>
+						<p className="text-2xl font-bold text-ink">{priced ? money(configured!.calculatedPrice!) : "To be quoted"}</p>
 						<p className="text-sm text-ink-2 mt-1">
 							{priced
-								? "We'll confirm the price and availability in about 10 minutes, then you pay from your order. Nothing is charged now."
+								? shop
+									? `${shop.name} has 5 minutes to accept your order. Once they do, you'll be asked to pay. You won't be charged yet.`
+									: "We'll send your order to nearby print shops. Once one accepts, you'll be asked to pay. You won't be charged yet."
 								: shop
-									? `${shop.name} will send you a price for this. Nothing is charged until you accept it.`
-									: "We'll send you a price on this request. Nothing is charged until you accept it."}
+									? `${shop.name} will review your request and prepare a quote. You pay only if you accept it.`
+									: "We'll send your request to nearby print shops. The first to accept will prepare a quote, and you pay only if you accept it."}
 						</p>
 					</div>
 					{error && <p className="text-sm text-bad mt-3">{error}</p>}
@@ -229,7 +231,7 @@ export const PrintAssistant = () => {
 						className="mt-4 w-full flex items-center justify-center gap-2 py-3 bg-brand hover:bg-brand-press text-black font-bold rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
 					>
 						{submitting && <SpinnerGap size={16} className="animate-spin" />}
-						{!user ? "Sign in to send" : priced ? "Send request" : "Ask for a quote"}
+						{!user ? "Sign in to continue" : priced ? "Place order" : "Request a quote"}
 					</button>
 				</SheetSection>
 			</div>

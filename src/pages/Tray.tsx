@@ -11,8 +11,8 @@ import { useGeolocation } from "../hooks/useGeolocation";
 import { createMarketplaceOrder } from "../services/marketplaceApi";
 import { createProvisionalOrder, deliveryReady, type PricedItemPayload } from "../services/orderApi";
 import type { CartItem } from "../contexts/CartContext";
+import { PayLater } from "../components/order/PayLater";
 import { money } from "../services/pricingApi";
-import { payForOrder } from "../utils/payForOrder";
 
 const itemPayload = (item: CartItem): PricedItemPayload => ({
 	measurementUnit: item.measurementUnit,
@@ -25,9 +25,9 @@ const itemPayload = (item: CartItem): PricedItemPayload => ({
 });
 
 /**
- * The tray: what's been set up, delivery, and placing the order. A shop's
- * order is paid straight away; a Printdecore order is confirmed by the team
- * first, then paid from the order page. Prices are always the server's.
+ * The tray: what's been set up, delivery, and placing the order. A
+ * shop accepts first — the chosen one, or the first of those nearby — and then
+ * it's paid for from the order page. Prices are always the server's.
  */
 export const Tray = () => {
 	const navigate = useNavigate();
@@ -59,14 +59,9 @@ export const Tray = () => {
 					delivery,
 					items: cart.map((item) => ({ agentServiceId: item.agentServiceId!, ...itemPayload(item) })),
 				});
-				// The order exists now: the tray is done, and the order page can always finish payment
 				clearCart();
-				try {
-					await payForOrder({ id: order.id, amount: order.totalPrice }, user.email);
-				} catch (err) {
-					toast.error(`${err instanceof Error ? err.message : "Payment not started"}. You can pay from your order.`);
-					navigate(`/home/order/${order.id}`);
-				}
+				toast.success(`Order sent to ${vendor.name}`);
+				navigate(`/home/order/${order.id}`);
 				return;
 			}
 			const order = await createProvisionalOrder({
@@ -77,10 +72,10 @@ export const Tray = () => {
 				items: cart.map((item) => ({ serviceTemplateId: item.serviceTemplateId, ...itemPayload(item) })),
 			});
 			clearCart();
-			toast.success("Order sent — we'll confirm it shortly");
+			toast.success("Order sent. We're finding a print shop.");
 			navigate(`/home/order/${order.id}`);
 		} catch (err) {
-			toast.error(err instanceof Error ? err.message : "Couldn't place the order");
+			toast.error(err instanceof Error ? err.message : "We couldn't place your order. Please try again.");
 		} finally {
 			setSubmitting(false);
 		}
@@ -108,7 +103,7 @@ export const Tray = () => {
 				</span>
 				<span className="flex-1 min-w-0">
 					<span className="block text-base font-semibold text-ink truncate">{vendor ? vendor.name : "Printdecore"}</span>
-					<span className="block text-sm text-ink-2 truncate">{vendor ? "Their prices, paid now" : "We find a printer near you"}</span>
+					<span className="block text-sm text-ink-2 truncate">{vendor ? "Payment is due after they accept" : "We'll find a print shop near you"}</span>
 				</span>
 				<Link to={vendor ? `/home/shops/${vendor.id}` : "/home"} className="tap shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-fill text-sm font-semibold text-ink">
 					<Plus size={14} weight="bold" /> Add
@@ -146,7 +141,7 @@ export const Tray = () => {
 			<DeliveryChoice delivery={delivery} onChange={setDelivery} />
 
 			<label className="block mt-6">
-				<span className="block mb-1.5 text-sm text-ink-2">Note for the printer <span className="text-ink-3">· optional</span></span>
+				<span className="block mb-1.5 text-sm text-ink-2">Instructions for the print shop <span className="text-ink-3">· optional</span></span>
 				<textarea
 					rows={2}
 					value={comment}
@@ -155,11 +150,14 @@ export const Tray = () => {
 				/>
 			</label>
 
-			<p className="mt-6 text-sm text-ink-2">
-				{vendor
-					? "You pay now. The shop then confirms a ready-by time, or you're refunded if they can't take it."
-					: "Nothing is charged now. We confirm the price and availability, then you pay from your order."}
-			</p>
+			<PayLater
+				className="mt-6"
+				text={
+					vendor
+						? `${vendor.name} has 5 minutes to accept your order. Once they do, you'll be asked to pay. If they don't, you can choose another shop.`
+						: "We'll send your order to nearby print shops. Once one accepts, you'll be asked to pay."
+				}
+			/>
 			{!deliveryReady(delivery) && (
 				<p className="mt-2 text-sm text-ink-3">Add your phone number{delivery?.fulfilment !== "pickup" && " and a delivery address"} to continue.</p>
 			)}
@@ -167,7 +165,7 @@ export const Tray = () => {
 			<ActionBar>
 				<BarTotal value={money(getCartTotal())} />
 				<Button onClick={placeOrder} disabled={!ready} loading={submitting}>
-					{!user ? "Sign in to order" : vendor ? "Order and pay" : "Send order"}
+					{user ? "Place order" : "Sign in to order"}
 				</Button>
 			</ActionBar>
 		</div>

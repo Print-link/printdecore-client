@@ -20,21 +20,21 @@ export const AlertsButton = ({ size = "sm" }: { size?: "sm" | "md" }) => {
 	if (state === "on") {
 		return (
 			<span className={`inline-flex items-center gap-1.5 rounded-lg bg-ok-tint font-semibold text-ok ${pad}`}>
-				<CheckCircle size={15} /> Alerts on — even when the app is closed
+				<CheckCircle size={15} /> Notifications on
 			</span>
 		);
 	}
 	if (state === "denied") {
 		return (
-			<span className={`inline-flex items-center gap-1.5 rounded-lg bg-fill font-semibold text-ink-2 ${pad}`} title="Allow notifications for this site in your browser settings">
-				<BellSlash size={15} /> Notifications are blocked in your browser settings
+			<span className={`inline-flex items-center gap-1.5 rounded-lg bg-fill font-semibold text-ink-2 ${pad} h-auto min-h-8 py-1.5`} title="Allow notifications for this site in your browser settings">
+				<BellSlash size={15} /> Notifications are blocked. Allow them in your browser settings.
 			</span>
 		);
 	}
 	if (state === "needs-install") {
 		return (
 			<button type="button" onClick={openInstallGuide} className={`tap inline-flex items-center gap-1.5 rounded-lg bg-ink font-semibold text-page ${pad}`}>
-				<DeviceMobile size={15} /> Get alerts on your iPhone
+				<DeviceMobile size={15} /> Get notifications on your iPhone
 			</button>
 		);
 	}

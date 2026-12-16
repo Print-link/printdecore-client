@@ -1,3 +1,4 @@
+import { orderRef } from "../utils/orderRef";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CaretRight, Package, WarningCircle } from "@phosphor-icons/react";
@@ -91,7 +92,7 @@ export const History = () => {
 									<span className={`w-11 h-11 shrink-0 rounded-lg flex items-center justify-center ${config.bg} ${config.color}`}>{config.icon(20)}</span>
 									<span className="flex-1 min-w-0">
 										<span className="flex items-baseline justify-between gap-3">
-											<span className="num text-base font-semibold text-ink truncate">#{order.id.slice(0, 8).toUpperCase()}</span>
+											<span className="num text-base font-semibold text-ink truncate">{orderRef(order.id)}</span>
 											<span className="num shrink-0 text-base font-semibold text-ink">GHS {order.totalPrice.toFixed(2)}</span>
 										</span>
 										<span className="flex items-center justify-between gap-3 mt-0.5">

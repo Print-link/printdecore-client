@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import type { ApiError, ApiResponse } from "./api";
+import type { Dispatch } from "./dispatchApi";
 
 export const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -40,6 +41,8 @@ export interface Order {
 	declineReason?: string;
 	refundStatus?: "pending" | "processed" | "failed";
 	estimatedCompletionTime?: string;
+	/** Finding the shop that makes it. A shop accepts before the customer pays. */
+	dispatch?: Dispatch;
 	createdAt: string;
 	updatedAt: string;
 	items?: OrderItem[];

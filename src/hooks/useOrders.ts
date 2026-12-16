@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getClientOrders, getClientOrderById, getOrderItemsByOrderId, type Order, type OrderItem } from "../services/orderApi";
 import type { OrderStatus } from "../services/orderApi";
+import { isSearching } from "../services/dispatchApi";
 
 export const useOrders = (
 	clientId?: string,
@@ -28,7 +29,8 @@ export const useOrders = (
 		enabled: !!clientId,
 		// The shop moves orders on from the vendor app — keep the list current
 		staleTime: 1000 * 15,
-		refetchInterval: 1000 * 30,
+		// …and while a shop is being found, the news matters within seconds
+		refetchInterval: (q) => 1000 * (q.state.data?.some((o) => isSearching(o.dispatch)) ? 10 : 30),
 		refetchOnWindowFocus: true,
 	});
 };
@@ -50,7 +52,7 @@ export const useOrder = (orderId: string | undefined) => {
 		enabled: !!orderId,
 		// Status changes come from the shop: refresh while the page is open
 		staleTime: 1000 * 10,
-		refetchInterval: 1000 * 20,
+		refetchInterval: (q) => 1000 * (isSearching(q.state.data?.dispatch) ? 4 : 20),
 		refetchOnWindowFocus: true,
 	});
 };

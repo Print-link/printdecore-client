@@ -44,10 +44,10 @@ export const BranchRatingSection = ({
 		<div className="space-y-6">
 			{/* Rating Overview */}
 			<div className="bg-surface border border-line rounded-lg p-6">
-				<div className="flex items-start justify-between mb-6">
+				<div className="flex flex-wrap items-start justify-between gap-4 mb-6">
 					<div>
 						<h2 className="text-2xl font-bold text-ink mb-2">
-							Customer Reviews
+							Customer reviews
 						</h2>
 						<div className="flex items-center gap-4">
 							<RatingDisplay
@@ -67,7 +67,7 @@ export const BranchRatingSection = ({
 						className="px-4 py-2 bg-ink text-page rounded-xl transition-colors flex items-center gap-2"
 					>
 						<ChatCenteredText size={16} weight="regular" />
-						{myRating ? "Update Review" : "Write a Review"}
+						{myRating ? "Update review" : "Write a review"}
 					</button>
 				</div>
 

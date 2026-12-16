@@ -16,7 +16,7 @@ export const LocationBanner = ({
 			<div className="max-w-5xl mx-auto h-10 px-4 sm:px-6 lg:px-8 flex items-center gap-2 text-sm">
 				<MapPin size={16} className="shrink-0 text-ink-3" />
 				<p className="flex-1 min-w-0 truncate text-ink-2">
-					{needsPermission ? "Location is off — showing all shops" : "Finding your location…"}
+					{needsPermission ? "Location is off. Showing all shops." : "Finding your location…"}
 				</p>
 				{needsPermission && onTurnOn && (
 					<button onClick={onTurnOn} className="tap shrink-0 -mr-2 px-2 py-1 rounded-lg font-semibold text-ink hover:bg-fill">

@@ -49,7 +49,7 @@ export const PrintRequestSpec = ({ request }: PrintRequestSpecProps) => {
 				)}
 				<div>
 					<dt className="inline text-ink-2">{request.fulfilmentType === "pickup" ? "Pickup" : "Delivery"}: </dt>
-					<dd className="inline">{request.fulfilmentType === "pickup" ? "you'll collect it" : request.deliveryAddress}</dd>
+					<dd className="inline">{request.fulfilmentType === "pickup" ? "Collect from the shop" : request.deliveryAddress}</dd>
 				</div>
 			</dl>
 

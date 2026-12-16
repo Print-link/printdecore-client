@@ -1,10 +1,17 @@
 import { MapPin, ChatDots, CheckCircle } from "@phosphor-icons/react";
 import { Button } from "../ui";
-import { formatDate } from "../../utils/orderUtils";
+import { orderRef } from "../../utils/orderRef";
 import { ORDER_STEPS, orderStatusStyle, statusNote, stepIndex, stepLabel } from "../../utils/orderStatus";
 import type { OrderStatus } from "../../services/orderApi";
 
+/** "16 Dec 2026, 1:25 PM": short enough to sit beside the status on a phone */
+const placedAt = (at: string) =>
+	`${new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}, ${new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+
 interface OrderHeaderProps {
+	orderId?: string;
+	/** Finding the shop, for its label */
+	dispatch?: { state: string; canFindAnother?: boolean };
 	status?: string | OrderStatus;
 	/** Set when the shop declined the order — shown as "Declined by shop" */
 	declineReason?: string;
@@ -14,6 +21,8 @@ interface OrderHeaderProps {
 	readyBy?: string;
 	/** The shop making it, for an order placed with a shop */
 	shopName?: string;
+	/** The shop accepted before payment, so paid means they can start */
+	shopAccepted?: boolean;
 	totalPrice?: number;
 	createdAt?: string;
 	hasLocation: boolean;
@@ -24,11 +33,14 @@ interface OrderHeaderProps {
 }
 
 export const OrderHeader = ({
+	orderId,
+	dispatch,
 	status,
 	declineReason,
 	fulfilmentType,
 	readyBy,
 	shopName,
+	shopAccepted,
 	totalPrice,
 	createdAt,
 	hasLocation,
@@ -36,22 +48,23 @@ export const OrderHeader = ({
 	onReportIssue,
 	hideNote,
 }: OrderHeaderProps) => {
-	const config = orderStatusStyle({ status, declineReason });
+	const config = orderStatusStyle({ status, declineReason, dispatch });
 	const currentStepIndex = stepIndex(status);
-	const note = declineReason || hideNote ? null : statusNote({ status, fulfilmentType, readyBy, shopName });
+	const note = declineReason || hideNote ? null : statusNote({ status, fulfilmentType, readyBy, shopName, shopAccepted });
 
 	const current = ORDER_STEPS[currentStepIndex];
 
 	return (
 		<div className="mb-6">
-			<div className="flex items-center gap-2 text-sm">
-				<span className={`inline-flex items-center gap-1.5 h-6 px-2 rounded-md font-semibold ${config.bg} ${config.color}`}>
+			{orderId && <h1 className="num text-xl font-bold title-tight text-ink">{orderRef(orderId)}</h1>}
+			<div className="mt-1.5 flex items-center gap-2 text-sm">
+				<span className={`shrink-0 inline-flex items-center gap-1.5 h-6 px-2 rounded-md font-semibold whitespace-nowrap ${config.bg} ${config.color}`}>
 					<span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
 					{config.label}
 				</span>
-				{createdAt && <span className="num text-ink-3 truncate">{formatDate(createdAt)}</span>}
+				{createdAt && <span className="num text-ink-3 truncate">{placedAt(createdAt)}</span>}
 			</div>
-			{totalPrice !== undefined && <p className="num mt-2 text-3xl font-bold title-tight text-ink">GHS {totalPrice.toFixed(2)}</p>}
+			{!!totalPrice && <p className="num mt-2 text-3xl font-bold title-tight text-ink">GHS {totalPrice.toFixed(2)}</p>}
 
 			{/* Progress: one bar per step, the current one named */}
 			{currentStepIndex >= 0 && (

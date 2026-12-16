@@ -21,7 +21,7 @@ export const Shops = () => {
 
 	return (
 		<div className="w-full max-w-5xl mx-auto">
-			<PageHeader title="Print shops" subtitle="Choose a shop and order at its prices. Pay now — they confirm a ready-by time." />
+			<PageHeader title="Print shops" subtitle="Order directly from a print shop. You pay after they accept your order." />
 
 			<Field
 				wrapClassName="mb-4"

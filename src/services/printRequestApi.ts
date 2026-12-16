@@ -2,6 +2,7 @@ import axios from "axios";
 import type { ApiResponse } from "./api";
 import { BASE_URL, deliveryFields, getAuthHeaders, handleApiError, type Delivery, type FileInfo, type OrderStatus } from "./orderApi";
 import type { Choices } from "./pricingApi";
+import type { Dispatch } from "./dispatchApi";
 
 /** A Print Assistant request: one job, priced on the new pricing or quoted by the team */
 export interface PrintRequest {
@@ -27,6 +28,7 @@ export interface PrintRequest {
 	serviceName?: string;
 	orderStatus?: OrderStatus;
 	orderTotalPrice?: number;
+	dispatch?: Dispatch;
 	conversationId?: string;
 }
 
