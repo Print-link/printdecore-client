@@ -7,6 +7,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { toast } from "react-toastify";
+import { Button } from "../components/ui";
 import { useOrder, useOrderItems } from "../hooks/useOrders";
 import { useAuth } from "../hooks/useAuth";
 import { useGeolocation } from "../hooks/useGeolocation";
@@ -124,6 +125,8 @@ export const OrderDetails = () => {
 	const priceTurnedDown = dispatch?.state === "accepted" && dispatch.canFindAnother;
 	// PAID without a dispatch: an older shop order, paid before the shop accepted it
 	const waiting = order?.status === "PENDING" || order?.status === "CONFIRMING_AVAILABILITY" || (order?.status === "PAID" && order?.channel === "marketplace" && !dispatch);
+	// The waiting card leads the page; a quote they declined is handled in the payment card instead
+	const tracked = waiting && !priceTurnedDown;
 	const shopName = dispatch ? dispatch.shopName : order?.channel === "marketplace" ? order.branch?.name : undefined;
 	const arrived = useArrivalAlert(
 		order ? (waiting ? true : order.status === "CANCELLED" ? undefined : false) : undefined,
@@ -287,16 +290,15 @@ export const OrderDetails = () => {
 				hasLocation={hasLocation}
 				onGetDirections={handleGetDirections}
 				onReportIssue={() => setIsReportModalOpen(true)}
-				hideNote={waiting}
+				tracked={tracked || arrived}
 			/>
 
-			{waiting && dispatch && !priceTurnedDown && <ShopSearch orderId={(order.id || id)!} dispatch={dispatch} lastChecked={dataUpdatedAt} onRefresh={refetch} />}
-			{waiting && !dispatch && (
+			{tracked && dispatch && <ShopSearch orderId={(order.id || id)!} dispatch={dispatch} lastChecked={dataUpdatedAt} onRefresh={refetch} />}
+			{tracked && !dispatch && (
 				<QuoteTracker
 					kind={order.status === "CONFIRMING_AVAILABILITY" ? "confirm" : order.status === "PAID" ? "accept" : "quote"}
 					createdAt={order.createdAt}
 					shopName={shopName}
-					lastChecked={dataUpdatedAt}
 				/>
 			)}
 			{arrived && !waiting && (
@@ -307,10 +309,17 @@ export const OrderDetails = () => {
 							? "Complete payment below to start production."
 							: `${order.branch?.name ?? "The shop"} has started work on your order${order.estimatedCompletionTime ? " and set an estimated ready time" : ""}.`
 					}
+					action={
+						(order.status === "QUOTED" || order.status === "AWAITING_PAYMENT") && (
+							<Button block onClick={() => document.getElementById("payment")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+								{order.status === "QUOTED" ? "Review quote" : "Continue to payment"}
+							</Button>
+						)
+					}
 				/>
 			)}
 
-			{(order.id || id) && <OrderPaymentPanel order={{ ...order, id: (order.id || id)! }} />}
+			<div id="payment" className="scroll-mt-20">{(order.id || id) && <OrderPaymentPanel order={{ ...order, id: (order.id || id)! }} />}</div>
 
 			{/* Main Content Grid */}
 			<div className="grid grid-cols-1 lg:grid-cols-3 lg:gap-8 mb-5">
@@ -377,6 +386,14 @@ export const OrderDetails = () => {
 						averageRating={order.branch.averageRating}
 						totalRatings={order.branch.totalRatings}
 					/>
+				</div>
+			)}
+
+			{(tracked || arrived) && (
+				<div className="mt-6 flex justify-center">
+					<Button variant="ghost" size="md" className="text-ink-2" onClick={() => setIsReportModalOpen(true)}>
+						Report an issue
+					</Button>
 				</div>
 			)}
 

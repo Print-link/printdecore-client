@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChatCircleText, MagnifyingGlass, ShieldCheck, Storefront, Timer } from "@phosphor-icons/react";
+import { ChatCircleText, MagnifyingGlass, ShieldCheck } from "@phosphor-icons/react";
 import { Button, Sheet } from "../ui";
 import { AlertsButton } from "../pwa/AlertsButton";
-import { WaitSteps } from "./QuoteTracker";
+import { WaitCard } from "./WaitCard";
 import { useDispatchActions } from "../../hooks/useDispatchActions";
 import type { Dispatch } from "../../services/dispatchApi";
 
@@ -81,7 +81,7 @@ export const CancelOrder = ({ orderId, onDone, block }: { orderId: string; onDon
 	const close = () => !busy && setOpen(false);
 	return (
 		<>
-			<Button variant="ghost" size="md" block={block} className="text-ink-2" onClick={() => setOpen(true)}>
+			<Button variant="ghost" size={block ? "md" : "sm"} block={block} className="text-ink-2" onClick={() => setOpen(true)}>
 				Cancel order
 			</Button>
 			{/* On the body: this button is sometimes inside another sheet */}
@@ -138,99 +138,57 @@ export const ShopSearch = ({
 	const shop = d.shopName ?? "The shop";
 	// They said no to the price: the same shop can send another, or they can look elsewhere
 	const turnedDown = d.state === "accepted" && d.canFindAnother;
-	const ask = d.state === "asking_customer" || d.state === "unfilled" || turnedDown;
+
+	if (d.state === "asking_customer" || d.state === "unfilled" || turnedDown) {
+		const copy =
+			d.state === "unfilled"
+				? { title: "No print shop available yet", body: "Our team has been notified and is looking for a shop. You can also search again now." }
+				: turnedDown
+					? { title: "Quote declined", body: `${shop} can send a revised quote, or you can request one from another shop.` }
+					: askCopy(d);
+		return (
+			<WaitCard mood="paused" title={copy.title} body={copy.body}>
+				<NotCharged className="mb-4 mt-3" />
+				<AskActions orderId={orderId} dispatch={d} />
+			</WaitCard>
+		);
+	}
+
 	const finding = d.state === "broadcasting";
-	const time = left !== undefined && left > 0 ? clock(left) : undefined;
-
-	const title = finding
-		? "Finding a print shop"
-		: d.state === "unfilled"
-			? "No print shop available yet"
-			: turnedDown
-				? "Quote declined"
-				: ask
-					? askCopy(d).title
-					: d.state === "accepted"
-						? `${shop} accepted your order`
-						: `Waiting for ${shop} to accept`;
-	const body = finding
-		? `Your order has been sent to ${d.openOffers === 1 ? "1 nearby shop" : `${d.openOffers} nearby shops`}. The first to accept will fulfil it.`
-		: d.state === "unfilled"
-			? "Our team has been notified and is looking for a shop. You can also search again now."
-			: turnedDown
-				? `${shop} can send a revised quote, or you can request one from another shop.`
-				: ask
-					? askCopy(d).body
-					: d.state === "accepted"
-						? "Your quote is being prepared. You'll review it before paying."
-						: "If they don't accept in time, you can choose another shop.";
-	const eyebrow = ask ? "Action required" : d.state === "accepted" ? "Preparing quote" : finding ? "Searching" : "Awaiting acceptance";
-	const timer = finding ? "Time remaining" : d.state === "accepted" ? "Quote due in" : "Time to accept";
-
-	const pay = d.needsQuote ? "Review quote and pay" : "Payment";
-	const steps: [string, string, string, string] =
-		d.state === "accepted" ? ["Order accepted", "Quote in preparation", "Review quote and pay", "Production starts"] : ["Order placed", "Shop accepts", pay, "Production starts"];
-
+	const accepted = d.state === "accepted";
+	const pay = d.needsQuote ? "Review quote" : "Payment";
 	return (
-		<section className={`mb-6 overflow-hidden rounded-xl border bg-surface ${ask ? "border-ink" : "border-line"}`} aria-label="Order progress">
-			<div className="p-4">
-				<div className="flex items-start gap-3">
-					<span className="relative w-12 h-12 shrink-0 flex items-center justify-center">
-						{finding && (
-							<>
-								<span className="wait-ring absolute inset-0 rounded-full border-2 border-brand" aria-hidden />
-								<span className="wait-ring absolute inset-0 rounded-full border-2 border-brand [animation-delay:1.2s]" aria-hidden />
-							</>
-						)}
-						<span className={`relative w-12 h-12 rounded-full flex items-center justify-center ${finding ? "bg-brand text-black" : ask ? "bg-brand-tint text-brand-ink" : "bg-fill text-ink"}`}>
-							{ask ? <Timer size={22} /> : <Storefront size={22} />}
-						</span>
-					</span>
-					<div className="min-w-0 flex-1" aria-live="polite">
-						<p className="text-xs font-semibold text-brand-ink">{eyebrow}</p>
-						<h2 className="mt-0.5 text-lg font-bold title-tight text-ink break-words">{title}</h2>
-						<p className="mt-1 text-sm text-ink-2">{body}</p>
-					</div>
-				</div>
-
-				{ask ? (
-					<div className="mt-4">
-						<NotCharged className="mb-4" />
-						<AskActions orderId={orderId} dispatch={d} />
-					</div>
-				) : (
-					<>
-						{d.respondBy && (
-							<div className="mt-4 rounded-xl bg-fill p-3" role="timer">
-								<p className="flex items-baseline justify-between gap-3">
-									<span className="text-sm text-ink-2">{timer}</span>
-									<span className="num text-xl font-bold title-tight text-ink">{time ?? "Updating…"}</span>
-								</p>
-								<div className="mt-2 h-1 rounded-full bg-fill-press overflow-hidden" aria-hidden>
-									<div className="h-full rounded-full bg-brand transition-[width] duration-1000 ease-linear" style={{ width: `${share * 100}%` }} />
-								</div>
-							</div>
-						)}
-						<WaitSteps steps={steps} next="Next" />
-						<NotCharged className="mt-4" />
-						<p className="mt-1 text-sm text-ink-2">You can close this page. We'll notify you when {d.state === "accepted" ? "your quote is ready" : finding ? "a shop accepts" : "there's an update"}.</p>
-						<div className="mt-3 flex flex-wrap items-center gap-2">
-							<AlertsButton />
-							{onAddDetails && (
-								<Button variant="secondary" size="sm" onClick={onAddDetails} icon={<ChatCircleText size={15} />}>
-									Add details
-								</Button>
-							)}
-						</div>
-					</>
+		<WaitCard
+			mood={accepted ? "accepted" : finding ? "searching" : "waiting"}
+			shops={d.openOffers}
+			title={accepted ? `${shop} accepted your order` : finding ? "Finding a print shop" : `Waiting for ${shop}`}
+			body={
+				accepted
+					? "Your quote is being prepared. You'll review it before paying."
+					: finding
+						? `Sent to ${d.openOffers === 1 ? "1 nearby shop" : `${d.openOffers} nearby shops`}. The first to accept will fulfil your order.`
+						: "If they don't accept in time, you can choose another shop."
+			}
+			time={d.respondBy ? (left !== undefined && left > 0 ? clock(left) : "Updating…") : undefined}
+			timeLabel={accepted ? "Quote due in" : finding ? "Time remaining" : "Time to accept"}
+			progress={{
+				steps: accepted ? ["Order accepted", "Preparing quote", "Review quote", "Production"] : ["Order placed", "Shop accepts", pay, "Production"],
+				current: 1,
+				fill: d.respondBy ? 1 - share : 0,
+			}}
+		>
+			<NotCharged className="mt-5" />
+			<p className="mt-1 text-sm text-ink-2">You can close this page. We'll notify you when {accepted ? "your quote is ready" : finding ? "a shop accepts" : "there's an update"}.</p>
+			<div className="mt-4 flex flex-wrap items-center gap-2">
+				<AlertsButton />
+				{onAddDetails && (
+					<Button variant="secondary" size="sm" onClick={onAddDetails} icon={<ChatCircleText size={15} />}>
+						Add details
+					</Button>
 				)}
+				{d.canCancel && <CancelOrder orderId={orderId} />}
 			</div>
-			{!ask && d.canCancel && (
-				<div className="border-t border-line p-1.5">
-					<CancelOrder orderId={orderId} block />
-				</div>
-			)}
-		</section>
+		</WaitCard>
 	);
 };
 

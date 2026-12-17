@@ -113,7 +113,6 @@ export const PrintRequestDetails = () => {
 					kind={request.orderStatus === "CONFIRMING_AVAILABILITY" ? "confirm" : "quote"}
 					createdAt={request.createdAt}
 					shopName={shopName}
-					lastChecked={dataUpdatedAt}
 					onAddDetails={addDetails}
 				/>
 			)}

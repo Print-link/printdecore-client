@@ -28,8 +28,8 @@ interface OrderHeaderProps {
 	hasLocation: boolean;
 	onGetDirections: () => void;
 	onReportIssue: () => void;
-	/** The live tracker below already says where it is */
-	hideNote?: boolean;
+	/** The live tracker below already says where it is, with its own progress */
+	tracked?: boolean;
 }
 
 export const OrderHeader = ({
@@ -46,16 +46,16 @@ export const OrderHeader = ({
 	hasLocation,
 	onGetDirections,
 	onReportIssue,
-	hideNote,
+	tracked,
 }: OrderHeaderProps) => {
 	const config = orderStatusStyle({ status, declineReason, dispatch });
 	const currentStepIndex = stepIndex(status);
-	const note = declineReason || hideNote ? null : statusNote({ status, fulfilmentType, readyBy, shopName, shopAccepted });
+	const note = declineReason || tracked ? null : statusNote({ status, fulfilmentType, readyBy, shopName, shopAccepted });
 
 	const current = ORDER_STEPS[currentStepIndex];
 
 	return (
-		<div className="mb-6">
+		<div className={tracked ? "mb-4" : "mb-6"}>
 			{orderId && <h1 className="num text-xl font-bold title-tight text-ink">{orderRef(orderId)}</h1>}
 			<div className="mt-1.5 flex items-center gap-2 text-sm">
 				<span className={`shrink-0 inline-flex items-center gap-1.5 h-6 px-2 rounded-md font-semibold whitespace-nowrap ${config.bg} ${config.color}`}>
@@ -67,7 +67,7 @@ export const OrderHeader = ({
 			{!!totalPrice && <p className="num mt-2 text-3xl font-bold title-tight text-ink">GHS {totalPrice.toFixed(2)}</p>}
 
 			{/* Progress: one bar per step, the current one named */}
-			{currentStepIndex >= 0 && (
+			{!tracked && currentStepIndex >= 0 && (
 				<div className="mt-5">
 					<div className="flex gap-1" aria-hidden>
 						{ORDER_STEPS.map((step, i) => (
@@ -103,16 +103,18 @@ export const OrderHeader = ({
 				</div>
 			)}
 
-			<div className="mt-4 flex gap-2">
-				{hasLocation && (
-					<Button variant="secondary" size="md" onClick={onGetDirections} icon={<MapPin size={16} />}>
-						Directions
+			{!tracked && (
+				<div className="mt-4 flex gap-2">
+					{hasLocation && (
+						<Button variant="secondary" size="md" onClick={onGetDirections} icon={<MapPin size={16} />}>
+							Directions
+						</Button>
+					)}
+					<Button variant="secondary" size="md" onClick={onReportIssue} icon={<ChatDots size={16} />}>
+						Report an issue
 					</Button>
-				)}
-				<Button variant="secondary" size="md" onClick={onReportIssue} icon={<ChatDots size={16} />}>
-					Report an issue
-				</Button>
-			</div>
+				</div>
+			)}
 		</div>
 	);
 };

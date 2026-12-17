@@ -405,21 +405,47 @@ button:not(:disabled):active, a:active, .tap:active {
 textarea.chat-input:focus { outline: none; }
 
 /* Waiting for a price: it's moving */
-.wait-ring { animation: wait-ring 2.4s ease-out infinite; }
-@keyframes wait-ring { from { transform: scale(0.85); opacity: 0.9; } to { transform: scale(1.45); opacity: 0; } }
 .wait-bar::after {
 	content: ""; position: absolute; inset: 0;
 	background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
 	animation: wait-shimmer 1.8s ease-in-out infinite;
 }
 @keyframes wait-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-.arrive-pop { animation: arrive-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
-@keyframes arrive-pop { from { transform: scale(0); } to { transform: scale(1); } }
-.arrive-spark { animation: arrive-spark 1.2s ease-out both; }
-@keyframes arrive-spark { 0% { transform: translateY(40px) scale(0.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-10px) scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-	.wait-ring, .wait-bar::after, .arrive-pop, .arrive-spark { animation: none; }
-	.wait-ring { opacity: 0; }
+	.wait-bar::after { animation: none; }
+}
+
+/* The city on a waiting order: it melts into the card, and only transforms and opacity move */
+.city { container-type: size; mask-image: linear-gradient(to bottom, #000 74%, transparent 98%); }
+@media (min-width: 768px) { .city { mask-image: linear-gradient(to right, #000 80%, transparent 99%); } }
+/* Always 3:2, so the pins stay on their roofs, and big enough to cover whatever shape the card is */
+.city-stage {
+	--w: max(100cqw, 150cqh);
+	width: var(--w); aspect-ratio: 3 / 2;
+	left: calc((100cqw - var(--w)) / 2); top: calc((100cqh - var(--w) / 1.5) / 2);
+	animation: city-drift 16s ease-in-out infinite alternate;
+}
+@keyframes city-drift { from { transform: scale(1.02); } to { transform: scale(1.08) translateY(-1%); } }
+.city-paused { animation: none; }
+.city-paused > img { filter: saturate(0.25); opacity: 0.7; }
+.city-ripple {
+	width: 44%; aspect-ratio: 1 / 0.545; border-radius: 50%;
+	border: 2px solid var(--color-brand); background: rgb(251 191 36 / 0.22);
+	transform: translate(-50%, -50%) scale(0); opacity: 0;
+	animation: city-ripple 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.city-ripple-sm { width: 22%; }
+@keyframes city-ripple { from { transform: translate(-50%, -50%) scale(0.1); opacity: 1; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+.city-pin { transform: translate(-50%, -100%); transform-origin: 50% 100%; animation: city-pin 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes city-pin { from { transform: translate(-50%, -100%) scale(0); } to { transform: translate(-50%, -100%) scale(1); } }
+.city-signal { stroke-dasharray: 14 200; stroke-dashoffset: 14; animation: city-signal 2.8s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+@keyframes city-signal { 0% { stroke-dashoffset: 14; } 55%, 100% { stroke-dashoffset: -101; } }
+.city-van { animation: city-van 2.2s cubic-bezier(0.15, 0.7, 0.25, 1) both; }
+@keyframes city-van { from { transform: translate(-66.09%, -54.05%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+	.city-stage, .city-pin, .city-van, .city-ripple, .city-signal { animation: none; }
+	.city-ripple { transform: translate(-50%, -50%) scale(0.6); opacity: 0.5; }
+	.city-signal { stroke-dasharray: none; }
 }
 
 /* Auth screens: the illustrations settle in once */
