@@ -14,19 +14,9 @@ const TYPICAL_MINUTES = { confirm: 5, quote: 30, accept: 15 } as const;
 
 type Kind = keyof typeof TYPICAL_MINUTES;
 
-const ago = (ms: number) => {
-	const m = Math.floor(ms / 60000);
-	if (m < 1) return "just now";
-	if (m < 60) return `${m} min ago`;
-	const h = Math.floor(m / 60);
-	return h < 24 ? `${h} h ${m % 60} min ago` : `${Math.floor(h / 24)} day${h >= 48 ? "s" : ""} ago`;
-};
-
 /**
- * While a customer waits for a price (or for a shop to confirm), this shows
- * the job moving: it's received, someone is on it, the price is next, and they
- * don't need to stay. The steps come from the real status, and the timing copy
- * says so if it's running late.
+ * While a customer waits for a price (or for a shop to confirm) on an older
+ * order: the step it's on fills up with time, from the real status.
  */
 export const QuoteTracker = ({
 	kind,
@@ -51,28 +41,20 @@ export const QuoteTracker = ({
 	const sentAt = createdAt ? new Date(createdAt).getTime() : now;
 	const elapsed = Math.max(0, now - sentAt);
 	const typical = TYPICAL_MINUTES[kind] * 60000;
-	const late = elapsed > typical;
 	// The current step fills with time, easing out: it never claims to be done
 	const fill = Math.min(0.92, 1 - Math.exp((-1.6 * elapsed) / typical));
 
 	const shop = shopName ?? "The shop";
 	const title = kind === "confirm" ? `${shop} is confirming your order` : kind === "accept" ? `${shop} is reviewing your order` : "Your quote is being prepared";
-	const timing = late
-		? "This is taking longer than usual. We'll notify you when there's an update."
-		: kind === "quote"
-			? `Most quotes are ready within ${TYPICAL_MINUTES.quote} minutes.`
-			: `Usually ${kind === "accept" ? "accepted" : "confirmed"} within ${TYPICAL_MINUTES[kind]} minutes.`;
-
 	const STEPS: Record<Kind, readonly string[]> = {
 		quote: ["Request received", "Preparing quote", "Review quote", "Production"],
 		confirm: ["Order placed", "Shop confirms", "Payment", "Production"],
 		accept: ["Payment received", "Shop review", "Ready time confirmed", "Production"],
 	};
 	return (
-		<WaitCard mood="waiting" title={title} body={timing} progress={{ steps: STEPS[kind], current: 1, fill }}>
-			<p className="mt-4 text-sm text-ink-2">Sent {ago(elapsed)}. You can close this page. We'll notify you when there's an update.</p>
+		<WaitCard mood="waiting" title={title} progress={{ steps: STEPS[kind], current: 1, fill }}>
 			<div className="mt-4 flex flex-wrap gap-2">
-				<AlertsButton />
+				<AlertsButton quiet />
 				{onAddDetails && (
 					<Button variant="secondary" size="sm" onClick={onAddDetails} icon={<ChatCircleText size={15} />}>
 						Add details
@@ -84,9 +66,9 @@ export const QuoteTracker = ({
 };
 
 /** The moment the wait ends: shown once, when it happens on screen */
-export const ArrivedBanner = ({ title, text, action }: { title: string; text: string; action?: ReactNode }) => (
+export const ArrivedBanner = ({ title, action }: { title: string; action?: ReactNode }) => (
 	<div role="status">
-		<WaitCard mood="accepted" title={title} body={text}>
+		<WaitCard mood="accepted" title={title}>
 			{action && <div className="mt-4">{action}</div>}
 		</WaitCard>
 	</div>

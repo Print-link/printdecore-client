@@ -35,15 +35,10 @@ const useCountdown = (d: Dispatch, receivedAt: number | undefined, onZero?: () =
 	return { left, share: left !== undefined && total > 0 ? Math.min(1, Math.max(0, left / total)) : 0 };
 };
 
-/** Why the customer is being asked, and what finding another shop means */
-const askCopy = (d: Dispatch) => {
+/** Why the customer is being asked to find another shop */
+const askTitle = (d: Dispatch) => {
 	const shop = d.shopName ?? "The shop";
-	return {
-		title: d.askReason === "declined" ? `${shop} declined your order` : d.askReason === "no_quote" ? `${shop} didn't send a quote in time` : `${shop} didn't respond in time`,
-		body: d.needsQuote
-			? "Would you like us to find another print shop? The first to accept will prepare your quote."
-			: "Would you like us to find another print shop? Your price stays the same, and the first shop to accept receives your order.",
-	};
+	return d.askReason === "declined" ? `${shop} declined your order` : d.askReason === "no_quote" ? `${shop} didn't send a quote in time` : `${shop} didn't respond in time`;
 };
 
 /** Shown wherever a customer might wonder whether they've paid */
@@ -81,7 +76,7 @@ export const CancelOrder = ({ orderId, onDone, block }: { orderId: string; onDon
 	const close = () => !busy && setOpen(false);
 	return (
 		<>
-			<Button variant="ghost" size={block ? "md" : "sm"} block={block} className="text-ink-2" onClick={() => setOpen(true)}>
+			<Button variant="ghost" size={block ? "md" : "sm"} block={block} className={`text-ink-2 ${block ? "" : "first:-ml-3"}`} onClick={() => setOpen(true)}>
 				Cancel order
 			</Button>
 			{/* On the body: this button is sometimes inside another sheet */}
@@ -140,16 +135,11 @@ export const ShopSearch = ({
 	const turnedDown = d.state === "accepted" && d.canFindAnother;
 
 	if (d.state === "asking_customer" || d.state === "unfilled" || turnedDown) {
-		const copy =
-			d.state === "unfilled"
-				? { title: "No print shop available yet", body: "Our team has been notified and is looking for a shop. You can also search again now." }
-				: turnedDown
-					? { title: "Quote declined", body: `${shop} can send a revised quote, or you can request one from another shop.` }
-					: askCopy(d);
 		return (
-			<WaitCard mood="paused" title={copy.title} body={copy.body}>
-				<NotCharged className="mb-4 mt-3" />
-				<AskActions orderId={orderId} dispatch={d} />
+			<WaitCard mood="paused" title={d.state === "unfilled" ? "No print shop available yet" : turnedDown ? "Quote declined" : askTitle(d)}>
+				<div className="mt-4">
+					<AskActions orderId={orderId} dispatch={d} />
+				</div>
 			</WaitCard>
 		);
 	}
@@ -161,26 +151,16 @@ export const ShopSearch = ({
 		<WaitCard
 			mood={accepted ? "accepted" : finding ? "searching" : "waiting"}
 			shops={d.openOffers}
-			title={accepted ? `${shop} accepted your order` : finding ? "Finding a print shop" : `Waiting for ${shop}`}
-			body={
-				accepted
-					? "Your quote is being prepared. You'll review it before paying."
-					: finding
-						? `Sent to ${d.openOffers === 1 ? "1 nearby shop" : `${d.openOffers} nearby shops`}. The first to accept will fulfil your order.`
-						: "If they don't accept in time, you can choose another shop."
-			}
-			time={d.respondBy ? (left !== undefined && left > 0 ? clock(left) : "Updating…") : undefined}
-			timeLabel={accepted ? "Quote due in" : finding ? "Time remaining" : "Time to accept"}
+			title={accepted ? "Preparing your quote" : finding ? "Finding a print shop" : `Waiting for ${shop}`}
+			time={d.respondBy ? (clock(left ?? 0)) : undefined}
 			progress={{
 				steps: accepted ? ["Order accepted", "Preparing quote", "Review quote", "Production"] : ["Order placed", "Shop accepts", pay, "Production"],
 				current: 1,
 				fill: d.respondBy ? 1 - share : 0,
 			}}
 		>
-			<NotCharged className="mt-5" />
-			<p className="mt-1 text-sm text-ink-2">You can close this page. We'll notify you when {accepted ? "your quote is ready" : finding ? "a shop accepts" : "there's an update"}.</p>
 			<div className="mt-4 flex flex-wrap items-center gap-2">
-				<AlertsButton />
+				<AlertsButton quiet />
 				{onAddDetails && (
 					<Button variant="secondary" size="sm" onClick={onAddDetails} icon={<ChatCircleText size={15} />}>
 						Add details
@@ -194,12 +174,9 @@ export const ShopSearch = ({
 
 /** The same question, wherever the customer is in the app */
 export const AskSheet = ({ orderId, dispatch: d, open, onClose, onDone }: { orderId: string; dispatch: Dispatch; open: boolean; onClose: () => void; onDone?: () => void }) => {
-	const copy = askCopy(d);
 	return (
-		<Sheet open={open} onClose={onClose} title={copy.title} label="Find another print shop">
+		<Sheet open={open} onClose={onClose} title={askTitle(d)} label="Find another print shop">
 			<div className="px-5 pb-5">
-				<p className="text-base text-ink-2">{copy.body}</p>
-				<NotCharged className="mt-3 mb-5" />
 				<AskActions orderId={orderId} dispatch={d} onDone={onDone ?? onClose} />
 			</div>
 		</Sheet>

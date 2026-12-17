@@ -26,9 +26,6 @@ export const AssistantBanner = ({ className = "" }: { className?: string }) => {
 			<span className="relative z-10 flex flex-col items-start gap-1.5 py-[18px] pl-[18px] pr-[128px] sm:py-7 sm:pl-7 sm:pr-[230px]">
 				<span className="text-[11px] font-bold uppercase tracking-[0.1em] text-brand">Print Assistant</span>
 				<span className="text-xl font-bold leading-tight text-white sm:text-2xl">Can't find what you need?</span>
-				<span className="max-w-md text-[13px] leading-snug text-white/70 sm:max-w-xl sm:text-sm">
-					Chat with the Print Assistant and compare prices from verified print shops.
-				</span>
 				<span className="mt-1.5 inline-flex h-[38px] items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-black transition-colors group-hover:bg-brand-press">
 					Chat Now
 					<ArrowRight size={13} weight="bold" />

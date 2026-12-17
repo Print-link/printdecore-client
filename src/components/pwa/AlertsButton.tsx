@@ -10,12 +10,13 @@ import { enablePush, sendTestPush } from "../../pwa/push";
  * iPhone in a browser tab it opens the install steps instead (iPhone only
  * notifies from the home-screen app). Shows the real state once it's on.
  */
-export const AlertsButton = ({ size = "sm" }: { size?: "sm" | "md" }) => {
+export const AlertsButton = ({ size = "sm", quiet }: { size?: "sm" | "md"; /** Only when there's something to tap: says nothing once alerts are on or blocked */ quiet?: boolean }) => {
 	const state = usePushState();
 	const [busy, setBusy] = useState(false);
 	const pad = size === "md" ? "h-10 px-4 text-sm" : "h-8 px-3 text-sm";
 
 	if (state === "loading" || state === "unsupported" || state === "unavailable") return null;
+	if (quiet && (state === "on" || state === "denied")) return null;
 
 	if (state === "on") {
 		return (

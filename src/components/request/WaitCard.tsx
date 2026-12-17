@@ -3,16 +3,14 @@ import { CityScene, type CityMood } from "./CityScene";
 
 /**
  * Every wait on an order, in one calm layout: the picture, what's happening,
- * the time left, and how far along it is. Anything the customer can do goes
- * underneath.
+ * the time left and how far along it is. No explanations: anything the
+ * customer can do goes underneath as a button.
  */
 export const WaitCard = ({
 	mood,
 	shops,
 	title,
-	body,
 	time,
-	timeLabel,
 	progress,
 	children,
 }: {
@@ -20,30 +18,29 @@ export const WaitCard = ({
 	/** How many shops have been asked */
 	shops?: number;
 	title: string;
-	body: string;
 	/** A live countdown, when there's a deadline */
 	time?: string;
-	timeLabel?: string;
-	/** The four stages of the order: which one is now, and how far through it (0 to 1) */
+	/** The four stages of the order: which one is now, and how far through it (0 to 1). Named for screen readers only. */
 	progress?: { steps: readonly string[]; current: number; fill: number };
 	children?: ReactNode;
 }) => (
 	<section className="mb-6 overflow-hidden rounded-xl border border-line bg-surface md:grid md:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]" aria-label="Order progress">
 		<CityScene mood={mood} shops={shops} />
 		<div className="relative px-4 pb-4 pt-1 md:self-center md:p-6">
-			<div aria-live="polite">
-				<h2 className="text-2xl font-bold title-tight text-ink break-words">{title}</h2>
-				<p className="mt-1 text-base text-ink-2">{body}</p>
+			<div className="flex items-baseline justify-between gap-4">
+				<h2 className="min-w-0 text-2xl font-bold title-tight text-ink break-words" aria-live="polite">
+					{title}
+				</h2>
+				{time && (
+					<p className="num shrink-0 text-2xl font-bold title-tight text-ink" role="timer">
+						<span className="sr-only">Time left: </span>
+						{time}
+					</p>
+				)}
 			</div>
 
 			{progress && (
-				<div className="mt-5">
-					{time && (
-						<p className="mb-2 flex items-baseline justify-between gap-3" role="timer">
-							<span className="text-sm text-ink-2">{timeLabel}</span>
-							<span className="num text-xl font-bold title-tight text-ink">{time}</span>
-						</p>
-					)}
+				<div className="mt-4">
 					<div className="flex gap-1.5" aria-hidden>
 						{progress.steps.map((s, i) => (
 							<span key={s} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-fill-press">
@@ -54,14 +51,8 @@ export const WaitCard = ({
 							</span>
 						))}
 					</div>
-					<p className="mt-2 flex justify-between gap-3 text-sm">
-						<span className="font-semibold text-ink">
-							<span className="sr-only">
-								Step {progress.current + 1} of {progress.steps.length}:{" "}
-							</span>
-							{progress.steps[progress.current]}
-						</span>
-						{progress.steps[progress.current + 1] && <span className="text-right text-ink-3">Next: {progress.steps[progress.current + 1]}</span>}
+					<p className="sr-only">
+						Step {progress.current + 1} of {progress.steps.length}: {progress.steps[progress.current]}
 					</p>
 				</div>
 			)}

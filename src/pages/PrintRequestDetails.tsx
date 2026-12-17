@@ -119,13 +119,6 @@ export const PrintRequestDetails = () => {
 			{arrived && !waiting && (
 				<ArrivedBanner
 					title={request.orderStatus === "QUOTED" ? "Your quote is ready" : toPay ? `${shopName ?? "A print shop"} accepted your order` : "Your order is confirmed"}
-					text={
-						request.orderStatus === "QUOTED"
-							? "Review it and complete payment to start production."
-							: toPay
-								? "Complete payment to start production."
-								: `${shopName ?? "The shop"} has confirmed your order.`
-					}
 					action={
 						request.orderId && (
 							<Link to={`/home/order/${request.orderId}`} className="tap inline-flex items-center h-10 px-4 rounded-xl bg-brand text-black text-sm font-semibold">

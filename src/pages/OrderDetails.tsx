@@ -304,11 +304,6 @@ export const OrderDetails = () => {
 			{arrived && !waiting && (
 				<ArrivedBanner
 					title={order.status === "QUOTED" ? "Your quote is ready" : order.status === "AWAITING_PAYMENT" ? `${shopName ?? "A print shop"} accepted your order` : "Your order was accepted"}
-					text={
-						order.status === "QUOTED" || order.status === "AWAITING_PAYMENT"
-							? "Complete payment below to start production."
-							: `${order.branch?.name ?? "The shop"} has started work on your order${order.estimatedCompletionTime ? " and set an estimated ready time" : ""}.`
-					}
 					action={
 						(order.status === "QUOTED" || order.status === "AWAITING_PAYMENT") && (
 							<Button block onClick={() => document.getElementById("payment")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
