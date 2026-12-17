@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { EnvelopeSimple, WarningCircle, ArrowRight } from '@phosphor-icons/react';
 import { apiService } from '../services/api';
 import { AuthLayout } from "../components/auth/AuthLayout";
+import { AccountTerms } from "../components/LegalLinks";
 
 export const SendOTP = () => {
 	const [email, setEmail] = useState('');
@@ -87,6 +88,7 @@ export const SendOTP = () => {
 					)}
 				</button>
 			</form>
+			<AccountTerms />
 
 			<div className="mt-6 text-center">
 				<p className="text-sm text-ink-2">

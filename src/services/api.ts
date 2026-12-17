@@ -246,6 +246,11 @@ class ApiService {
 		return response;
 	}
 
+	/** Deletes the signed-in customer's account. 409 while they have orders in progress. */
+	async deleteAccount() {
+		return this.request("/clients/profile", { method: "DELETE" });
+	}
+
 	// Upload file with FormData (for print jobs)
 	async uploadFile(formData: FormData, endpoint: string) {
 		const token = this.getToken();

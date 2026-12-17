@@ -12,6 +12,7 @@ import {
 import { useAuth } from "../hooks/useAuth";
 import { toast } from "react-toastify";
 import { AuthLayout } from "../components/auth/AuthLayout";
+import { AccountTerms } from "../components/LegalLinks";
 import {
 	getSupportedCountries,
 	getCurrencyByCountry,
@@ -327,6 +328,7 @@ export const Register = () => {
 					)}
 				</button>
 			</form>
+			<AccountTerms />
 
 			<div className="mt-6 text-center">
 				<p className="text-sm text-ink-2">

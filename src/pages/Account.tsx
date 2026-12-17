@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+	ArrowUpRight,
 	BellRinging,
 	BellSimple,
 	CaretRight,
@@ -9,10 +10,12 @@ import {
 	CreditCard,
 	DownloadSimple,
 	FileText,
+	ShieldCheck,
 	Moon,
 	Package,
 	PaintBrush,
 	Printer,
+	Scroll,
 	SignOut,
 	Sun,
 } from "@phosphor-icons/react";
@@ -24,6 +27,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import { detachPushOnSignOut } from "../pwa/push";
 import { openInstallGuide } from "../pwa/install";
 import { Button, Group, Tag } from "../components/ui";
+import { DeleteAccountSheet } from "../components/DeleteAccountSheet";
+import { PRIVACY_URL, TERMS_URL } from "../utils/legal";
 
 /** A shortcut into My orders, with a count badge */
 const OrderShortcut = ({ icon, label, count, onClick }: { icon: ReactNode; label: string; count?: number; onClick: () => void }) => (
@@ -55,6 +60,17 @@ const Row = ({ icon, label, sub, extra, onClick, chevron = true }: { icon: React
 	</button>
 );
 
+/** The same row, opening a page on the Printdecore website */
+const LinkRow = ({ icon, label, href }: { icon: ReactNode; label: string; href: string }) => (
+	<a href={href} target="_blank" rel="noopener noreferrer" className="tap w-full flex items-center gap-3 pl-4 text-left text-ink hover:bg-fill-press/40">
+		<span className="text-ink">{icon}</span>
+		<span className="flex-1 min-w-0 flex items-center gap-3 py-3.5 pr-4 border-b border-line">
+			<span className="flex-1 min-w-0 text-[15px]">{label}</span>
+			<ArrowUpRight size={16} className="text-ink-3" />
+		</span>
+	</a>
+);
+
 /** The account: who's signed in, orders at a glance, and settings */
 export const Account = () => {
 	const navigate = useNavigate();
@@ -62,6 +78,7 @@ export const Account = () => {
 	const orders = useActiveOrders();
 	const { installed } = useInstall();
 	const { theme, toggleTheme } = useTheme();
+	const [deleting, setDeleting] = useState(false);
 	const { pushState, toggleAlerts, alertsAvailable } = useOrderAlerts();
 	const toHistory = () => navigate(user ? "/home/history" : "/login");
 	const inProgress = orders.active.filter((a) => !a.toPay && !a.ready).length;
@@ -143,6 +160,11 @@ export const Account = () => {
 				/>
 			</Group>
 
+			<Group className="mb-6 [&>*:last-child>span:last-child]:border-0">
+				<LinkRow icon={<ShieldCheck size={22} />} label="Privacy policy" href={PRIVACY_URL} />
+				<LinkRow icon={<Scroll size={22} />} label="Terms of service" href={TERMS_URL} />
+			</Group>
+
 			{user && (
 				<Group className="mb-4">
 					<button type="button" onClick={signOut} className="tap w-full flex items-center justify-center gap-2 px-4 py-3.5 text-bad text-[15px] font-semibold">
@@ -150,6 +172,12 @@ export const Account = () => {
 					</button>
 				</Group>
 			)}
+			{user && (
+				<button type="button" onClick={() => setDeleting(true)} className="tap block mx-auto mb-4 px-4 py-2 text-sm text-ink-2 underline underline-offset-2">
+					Delete account
+				</button>
+			)}
+			<DeleteAccountSheet open={deleting} onClose={() => setDeleting(false)} />
 		</div>
 	);
 };
