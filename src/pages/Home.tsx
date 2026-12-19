@@ -32,7 +32,9 @@ export const Home = () => {
 	const topRated = shops
 		.filter((s) => s.rating.count > 0 && s.isOpenNow !== false)
 		.sort((a, b) => b.rating.average - a.rating.average || b.rating.count - a.rating.count)
-		.slice(0, 10);
+		.slice(0, 10)
+		// Here by rating, not because they paid: no sponsored label
+		.map((s) => ({ ...s, sponsored: undefined, placementId: undefined }));
 
 	return (
 		<div className="w-full max-w-5xl mx-auto">
