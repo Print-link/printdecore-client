@@ -28,6 +28,8 @@ export interface PrintRequest {
 	serviceName?: string;
 	orderStatus?: OrderStatus;
 	orderTotalPrice?: number;
+	/** After any discount */
+	orderAmountDue?: number;
 	dispatch?: Dispatch;
 	conversationId?: string;
 }

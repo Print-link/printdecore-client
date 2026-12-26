@@ -99,7 +99,7 @@ export const PrintRequestDetails = () => {
 	}
 
 	const status = request.orderStatus ? STATUS[request.orderStatus] ?? request.orderStatus : undefined;
-	const price = request.orderTotalPrice ?? request.calculatedPrice;
+	const price = request.orderAmountDue ?? request.orderTotalPrice ?? request.calculatedPrice;
 
 	return (
 		<div className="w-full max-w-2xl mx-auto">

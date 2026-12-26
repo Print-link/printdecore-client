@@ -37,7 +37,8 @@ const needsAnswer = (o: Order) => o.dispatch?.state === "asking_customer" || o.d
 const describe = (o: Order): string => {
 	const d = o.dispatch;
 	const shop = d ? d.shopName : shopOf(o);
-	const total = o.totalPrice ? money(o.totalPrice) : "";
+	const due = o.amountDue ?? o.totalPrice;
+	const total = due ? money(due) : "";
 	if (d?.state === "asking_customer") return "Find another print shop?";
 	if (d?.state === "unfilled") return "No print shop available yet";
 	if (d?.state === "broadcasting") return "Finding a print shop";

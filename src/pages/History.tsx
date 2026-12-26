@@ -93,7 +93,7 @@ export const History = () => {
 									<span className="flex-1 min-w-0">
 										<span className="flex items-baseline justify-between gap-3">
 											<span className="num text-base font-semibold text-ink truncate">{orderRef(order.id)}</span>
-											<span className="num shrink-0 text-base font-semibold text-ink">GHS {order.totalPrice.toFixed(2)}</span>
+											<span className="num shrink-0 text-base font-semibold text-ink">GHS {(order.amountDue ?? order.totalPrice).toFixed(2)}</span>
 										</span>
 										<span className="flex items-center justify-between gap-3 mt-0.5">
 											<span className={`text-sm font-medium truncate ${config.color}`}>{config.label}</span>
