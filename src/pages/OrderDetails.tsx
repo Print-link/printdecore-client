@@ -100,6 +100,9 @@ interface OrderDetailsData {
 		};
 	};
 	totalPrice?: number;
+	amountDue?: number;
+	discount?: { code: string; amount: number };
+	discountNotice?: string;
 	channel?: "managed" | "marketplace";
 	paymentStatus?: string;
 	declineReason?: string;
@@ -285,7 +288,8 @@ export const OrderDetails = () => {
 				shopAccepted={!!dispatch}
 				status={order.status}
 				// The payment card states the amount, next to its button
-				totalPrice={order.status === "QUOTED" || order.status === "PENDING" || (order.status === "AWAITING_PAYMENT" && order.channel === "marketplace") ? undefined : order.totalPrice}
+				totalPrice={order.status === "QUOTED" || order.status === "PENDING" || (order.status === "AWAITING_PAYMENT" && order.channel === "marketplace") ? undefined : (order.amountDue ?? order.totalPrice)}
+				discount={order.discount}
 				createdAt={order.createdAt}
 				hasLocation={hasLocation}
 				onGetDirections={handleGetDirections}

@@ -9,6 +9,8 @@ import { money } from "../../services/pricingApi";
 import { Button } from "../ui";
 import { AskActions, CancelOrder, NotCharged } from "../request/ShopSearch";
 import type { Dispatch } from "../../services/dispatchApi";
+import { applyDiscount, removeDiscount } from "../../services/discountApi";
+import { DiscountCode } from "./DiscountCode";
 import { payForOrder } from "../../utils/payForOrder";
 
 interface OrderPaymentPanelProps {
@@ -16,6 +18,10 @@ interface OrderPaymentPanelProps {
 		id: string;
 		status?: string;
 		totalPrice?: number;
+		/** The total less any discount */
+		amountDue?: number;
+		discount?: { code: string; amount: number };
+		discountNotice?: string;
 		channel?: "managed" | "marketplace";
 		paymentStatus?: string;
 		declineReason?: string;
@@ -54,6 +60,15 @@ const Bill = ({ label, amount, rows }: { label: string; amount: number; rows: [s
 		</dl>
 	</>
 );
+
+/** The price before the discount, and what came off */
+const discountRows = (total: number, discount?: { code: string; amount: number }): [string, string][] =>
+	discount
+		? [
+				["Order total", money(total)],
+				["Discount", `-${money(discount.amount)}`],
+			]
+		: [];
 
 const Secure = () => (
 	<p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-ink-2">
@@ -95,6 +110,8 @@ export const OrderPaymentPanel = ({ order }: OrderPaymentPanelProps) => {
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : "We couldn't start your payment. Please try again.");
 			setBusy(false);
+			// A discount that ran out changes the total: show the new one
+			if (order.discount) queryClient.invalidateQueries({ queryKey: ["order", order.id] });
 		}
 	};
 
@@ -105,12 +122,31 @@ export const OrderPaymentPanel = ({ order }: OrderPaymentPanelProps) => {
 		</div>
 	);
 
+	const refresh = () => queryClient.invalidateQueries({ queryKey: ["order", order.id] });
+	const off = order.discount?.amount ?? 0;
+	const code = (
+		<DiscountCode
+			className="mt-4"
+			discount={order.discount}
+			notice={order.discountNotice}
+			disabled={busy}
+			onApply={async (value) => {
+				await applyDiscount(order.id, value);
+				await refresh();
+			}}
+			onRemove={async () => {
+				await removeDiscount(order.id);
+				await refresh();
+			}}
+		/>
+	);
+
 	const acceptAndPay = async () => {
 		if (!pending?.amount) return;
 		setBusy(true);
 		try {
 			if (!agreed) await respondToQuotation(pending.id, true);
-			await pay(pending.amount);
+			await pay(pending.amount - off);
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : "We couldn't accept this quote. Please try again.");
 			setBusy(false);
@@ -139,7 +175,7 @@ export const OrderPaymentPanel = ({ order }: OrderPaymentPanelProps) => {
 	if (order.status === "QUOTED" && pending?.amount) {
 		return (
 			<section className={`${card} border border-line-strong bg-surface`} aria-label="Quote">
-				<Bill label={agreed ? "Amount due" : "Quote total"} amount={pending.amount} rows={[["Print shop", who]]} />
+				<Bill label={agreed ? "Amount due" : "Quote total"} amount={pending.amount - off} rows={[["Print shop", who], ...discountRows(pending.amount, order.discount)]} />
 				{declining ? (
 					<div className="mt-4">
 						<p id={`decline-label-${order.id}`} className="text-base font-semibold text-ink">
@@ -178,9 +214,10 @@ export const OrderPaymentPanel = ({ order }: OrderPaymentPanelProps) => {
 					</div>
 				) : (
 					<>
+						{code}
 						<div className="mt-4 space-y-2">
 							<Button block loading={busy} onClick={acceptAndPay} icon={<CreditCard size={18} />}>
-								{agreed ? `Pay ${money(pending.amount)}` : "Accept and pay"}
+								{agreed ? `Pay ${money(pending.amount - off)}` : "Accept and pay"}
 							</Button>
 							{!agreed && (
 								<Button block variant="secondary" disabled={busy} onClick={() => setDeclining(true)}>
@@ -218,18 +255,21 @@ export const OrderPaymentPanel = ({ order }: OrderPaymentPanelProps) => {
 	}
 
 	if (order.channel === "marketplace" && order.status === "AWAITING_PAYMENT" && order.totalPrice) {
+		const due = order.amountDue ?? order.totalPrice;
 		return (
 			<section className={`${card} border border-line-strong bg-surface`} aria-label="Payment">
 				<Bill
 					label="Amount due"
-					amount={order.totalPrice}
+					amount={due}
 					rows={[
 						["Print shop", who],
 						["Pay by", order.dispatch?.respondBy && payBy(order.dispatch.respondBy)],
+						...discountRows(order.totalPrice, order.discount),
 					]}
 				/>
-				<Button block className="mt-4" loading={busy} onClick={() => pay(order.totalPrice!)} icon={<CreditCard size={18} />}>
-					Pay {money(order.totalPrice)}
+				{code}
+				<Button block className="mt-4" loading={busy} onClick={() => pay(due)} icon={<CreditCard size={18} />}>
+					Pay {money(due)}
 				</Button>
 				<Secure />
 				{cancel}

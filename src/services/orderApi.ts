@@ -30,6 +30,11 @@ export interface Order {
 	branchId: string;
 	status: OrderStatus;
 	totalPrice: number;
+	/** What the customer pays: the total less any discount */
+	amountDue?: number;
+	discount?: { code: string; amount: number };
+	/** Why a code they added no longer applies */
+	discountNotice?: string;
 	isProvisional?: boolean;
 	priceExpiresAt?: string;
 	paymentStatus?: string;

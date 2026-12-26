@@ -91,6 +91,7 @@ export const createMarketplaceOrder = async (input: {
 	branchId: string;
 	items: Array<PricedItemPayload & { agentServiceId: string }>;
 	comment?: string;
+	discountCode?: string;
 	delivery: Delivery;
 }): Promise<Order & { shopName?: string }> => {
 	try {

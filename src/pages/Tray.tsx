@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, Printer, ShoppingCart, Storefront, Trash } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { ActionBar, BarTotal, Button, EmptyState } from "../components/ui";
 import { toast } from "react-toastify";
 import { PageHeader } from "../components/common/PageHeader";
@@ -11,6 +12,8 @@ import { useGeolocation } from "../hooks/useGeolocation";
 import { createMarketplaceOrder } from "../services/marketplaceApi";
 import { createProvisionalOrder, deliveryReady, type PricedItemPayload } from "../services/orderApi";
 import type { CartItem } from "../contexts/CartContext";
+import { DiscountCode } from "../components/order/DiscountCode";
+import { checkDiscount } from "../services/discountApi";
 import { PayLater } from "../components/order/PayLater";
 import { money } from "../services/pricingApi";
 
@@ -42,6 +45,18 @@ export const Tray = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [user?.phoneNumber]);
 
+	// A code is for one shop, so it's asked for here only when they've chosen one
+	const total = getCartTotal();
+	const [code, setCode] = useState("");
+	const check = useQuery({
+		queryKey: ["discount-check", code, vendor?.id, total],
+		queryFn: () => checkDiscount({ code, branchId: vendor!.id, total }),
+		enabled: !!code && !!vendor && !!user && total > 0,
+		retry: false,
+		staleTime: 60_000,
+	});
+	const discount = code && check.data ? { code: check.data.code, amount: check.data.discountAmount } : undefined;
+
 	const ready = cart.length > 0 && deliveryReady(delivery);
 
 	const placeOrder = async () => {
@@ -56,6 +71,7 @@ export const Tray = () => {
 				const order = await createMarketplaceOrder({
 					branchId: vendor.id,
 					comment: comment || undefined,
+					discountCode: discount?.code,
 					delivery,
 					items: cart.map((item) => ({ agentServiceId: item.agentServiceId!, ...itemPayload(item) })),
 				});
@@ -76,6 +92,7 @@ export const Tray = () => {
 			navigate(`/home/order/${order.id}`);
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : "We couldn't place your order. Please try again.");
+			if (discount) check.refetch();
 		} finally {
 			setSubmitting(false);
 		}
@@ -150,6 +167,17 @@ export const Tray = () => {
 				/>
 			</label>
 
+			{vendor && user && (
+				<DiscountCode
+					className="mt-6"
+					discount={discount}
+					error={code && check.error ? check.error.message : undefined}
+					checking={check.isFetching}
+					onApply={async (value) => (value === code ? void check.refetch() : setCode(value))}
+					onRemove={async () => setCode("")}
+				/>
+			)}
+
 			<PayLater
 				className="mt-6"
 				text={
@@ -163,8 +191,8 @@ export const Tray = () => {
 			)}
 
 			<ActionBar>
-				<BarTotal value={money(getCartTotal())} />
-				<Button onClick={placeOrder} disabled={!ready} loading={submitting}>
+				<BarTotal label={discount ? `Total, ${money(discount.amount)} off` : "Total"} value={money(total - (discount?.amount ?? 0))} />
+				<Button onClick={placeOrder} disabled={!ready || check.isFetching} loading={submitting}>
 					{user ? "Place order" : "Sign in to order"}
 				</Button>
 			</ActionBar>

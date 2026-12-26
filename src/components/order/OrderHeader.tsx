@@ -23,7 +23,9 @@ interface OrderHeaderProps {
 	shopName?: string;
 	/** The shop accepted before payment, so paid means they can start */
 	shopAccepted?: boolean;
+	/** What they pay, after any discount */
 	totalPrice?: number;
+	discount?: { code: string; amount: number };
 	createdAt?: string;
 	hasLocation: boolean;
 	onGetDirections: () => void;
@@ -42,6 +44,7 @@ export const OrderHeader = ({
 	shopName,
 	shopAccepted,
 	totalPrice,
+	discount,
 	createdAt,
 	hasLocation,
 	onGetDirections,
@@ -65,6 +68,11 @@ export const OrderHeader = ({
 				{createdAt && <span className="num text-ink-3 truncate">{placedAt(createdAt)}</span>}
 			</div>
 			{!!totalPrice && <p className="num mt-2 text-3xl font-bold title-tight text-ink">GHS {totalPrice.toFixed(2)}</p>}
+			{!!totalPrice && discount && (
+				<p className="num mt-0.5 text-sm text-ink-2">
+					GHS {discount.amount.toFixed(2)} off with {discount.code}
+				</p>
+			)}
 
 			{/* Progress: one bar per step, the current one named */}
 			{!tracked && currentStepIndex >= 0 && (
