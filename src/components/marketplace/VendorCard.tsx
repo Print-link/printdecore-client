@@ -1,6 +1,6 @@
 import { Clock, MapPin, Star, Storefront, Tag } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import type { MarketplaceVendor } from "../../services/marketplaceApi";
+import { recordSponsoredTap, type MarketplaceVendor } from "../../services/marketplaceApi";
 import { openLabel } from "../../utils/storeHours";
 import { ghs } from "../../utils/ghs";
 
@@ -19,6 +19,7 @@ const Fact = ({ icon, children, shrink }: { icon: ReactNode; children: ReactNode
  * ("GHS 0.30+" from-price, then distance or closing time). Only what the shop data really has.
  * `compact` is the half-screen tile in Home's sideways rows; otherwise it fills a grid cell.
  * A shop we know is closed is greyed out and can't be opened until it opens again.
+ * A shop a paid boost put on top says "Sponsored" in a chip at the top left.
  */
 export const VendorCard = ({ vendor, onClick, compact }: { vendor: MarketplaceVendor; onClick: () => void; compact?: boolean }) => {
 	const open = openLabel(vendor.operatingHours, vendor.isOpenNow);
@@ -29,7 +30,10 @@ export const VendorCard = ({ vendor, onClick, compact }: { vendor: MarketplaceVe
 	return (
 		<button
 			type="button"
-			onClick={onClick}
+			onClick={() => {
+				if (vendor.placementId) recordSponsoredTap(vendor.placementId);
+				onClick();
+			}}
 			disabled={closed}
 			aria-label={closed ? `${vendor.name}, ${open ?? "closed"}` : undefined}
 			className={`tap snap-start text-left min-w-0 disabled:opacity-100 ${closed ? "cursor-not-allowed" : ""} ${compact ? "shrink-0 w-[47vw] max-w-[220px]" : "w-full"}`}
@@ -45,6 +49,11 @@ export const VendorCard = ({ vendor, onClick, compact }: { vendor: MarketplaceVe
 				) : (
 					<span className="absolute inset-0 flex items-center justify-center text-ink-3">
 						<Storefront size={28} />
+					</span>
+				)}
+				{vendor.sponsored && (
+					<span className="absolute left-1.5 top-1.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+						Sponsored
 					</span>
 				)}
 				{closed && open ? (

@@ -33,6 +33,10 @@ export interface MarketplaceVendor {
 	serviceCount: number;
 	startingPrice?: number;
 	highlights: string[];
+	/** A paid boost put this shop at the top: show it as sponsored */
+	sponsored?: true;
+	/** The boost, sent back when the customer opens the shop */
+	placementId?: string;
 }
 
 /** One of a shop's products */
@@ -62,6 +66,11 @@ export const listMarketplaceVendors = async (params: {
 	} catch (error) {
 		return handleApiError(error, "Couldn't load shops");
 	}
+};
+
+/** A customer opened a sponsored shop. Counting must never get in the way. */
+export const recordSponsoredTap = (placementId: string): void => {
+	axios.post(`${BASE_URL}/placements/${encodeURIComponent(placementId)}/tap`).catch(() => undefined);
 };
 
 export const getMarketplaceVendor = async (id: string): Promise<VendorProfile> => {
