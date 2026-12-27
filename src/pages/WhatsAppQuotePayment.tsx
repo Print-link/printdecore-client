@@ -14,6 +14,7 @@ import {
 import { toast } from "react-toastify";
 import axios from "axios";
 import { useAuth } from "../hooks/useAuth";
+import { useReconnect } from "../hooks/useOnline";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -281,6 +282,11 @@ export const WhatsAppQuotePayment = () => {
 	useEffect(() => {
 		fetchQuote();
 	}, [fetchQuote]);
+	useReconnect(() => {
+		if (quote) return;
+		setError(null);
+		fetchQuote();
+	});
 
 	// ─── Claim quote when user logs in ──────────────────────────────────
 

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { FileText, CheckCircle, WarningCircle } from "@phosphor-icons/react";
 import { useAuth } from "../hooks/useAuth";
+import { useReconnect } from "../hooks/useOnline";
 import { PaymentModal } from "../components/PaymentModal";
 import { toast } from "react-toastify";
 import axios from "axios";
@@ -102,6 +103,12 @@ export const QuoteConfirmation = () => {
 
 		fetchQuoteDetails(jobId);
 	}, [searchParams, fetchQuoteDetails]);
+	useReconnect(() => {
+		const jobId = searchParams.get("jobId");
+		if (quoteData || !jobId) return;
+		setError(null);
+		fetchQuoteDetails(jobId);
+	});
 
 	const handlePaymentSuccess = useCallback(
 		async (paymentData: { reference: string; amount: number }) => {
