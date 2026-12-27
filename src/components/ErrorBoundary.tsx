@@ -38,8 +38,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 		if (isChunkError(error)) {
 			try {
 				if (!sessionStorage.getItem(RELOADED)) {
-					sessionStorage.setItem(RELOADED, "1");
-					window.location.reload();
+					const reload = () => {
+						sessionStorage.setItem(RELOADED, "1");
+						window.location.reload();
+					};
+					// Offline, a reload would leave the browser's own error page
+					if (navigator.onLine === false) window.addEventListener("online", reload, { once: true });
+					else reload();
 				}
 			} catch {
 				/* storage blocked: show the card */

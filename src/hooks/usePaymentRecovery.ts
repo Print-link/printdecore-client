@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { recoverPayments } from "../services/paystackService";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "./useAuth";
+import { useOnline } from "./useOnline";
 
 /**
  * App-level hook that checks for payments completed outside the app.
@@ -12,12 +13,13 @@ import { useAuth } from "./useAuth";
  */
 export function usePaymentRecovery() {
 	const { user } = useAuth();
+	const online = useOnline();
 	const navigate = useNavigate();
 	const { clearCart } = useCart();
 	const hasCheckedRef = useRef(false);
 
 	useEffect(() => {
-		if (!user?._id || hasCheckedRef.current) return;
+		if (!user?._id || !online || hasCheckedRef.current) return;
 		hasCheckedRef.current = true;
 
 		const check = async () => {
@@ -40,5 +42,5 @@ export function usePaymentRecovery() {
 			}
 		};
 		check();
-	}, [user?._id, clearCart, navigate]);
+	}, [user?._id, online, clearCart, navigate]);
 }

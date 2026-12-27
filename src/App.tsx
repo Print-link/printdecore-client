@@ -15,6 +15,7 @@ import { SendOTP } from "./pages/SendOTP";
 import { VerifyOTP } from "./pages/VerifyOTP";
 import { Home } from "./pages/Home";
 import { splashReady } from "./pwa/splash";
+import { OfflinePage } from "./components/pwa/OfflinePage";
 
 
 // Pages load when they're first opened, so the app starts fast on mobile data
@@ -178,6 +179,7 @@ function App() {
 						</CartProvider>
 					</AuthProvider>
 				</BrowserRouter>
+				<OfflinePage />
 			</ThemeProvider>
 		</QueryClientProvider>
 	);
