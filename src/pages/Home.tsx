@@ -37,7 +37,8 @@ export const Home = () => {
 		.map((s) => ({ ...s, sponsored: undefined, placementId: undefined }));
 
 	return (
-		<div className="w-full max-w-5xl mx-auto">
+		// The offers arrive after the rest: without this the browser scrolls past them to keep its place
+		<div className="w-full max-w-5xl mx-auto [overflow-anchor:none]">
 			{/* Search comes first and stays on screen: it sticks under the app header
 			    (which itself clears the iPhone notch) while the page scrolls under it */}
 			<div className="sticky top-under-header z-20 -mx-4 sm:-mx-6 lg:-mx-8 -mt-4 md:-mt-6 mb-4 px-4 sm:px-6 lg:px-8 py-3 bg-page">
