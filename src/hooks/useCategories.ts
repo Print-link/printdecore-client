@@ -1,27 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { getCategories, getSubCategories } from "../services/orderApi";
+import { getCategoryProducts, getShoppingCategories } from "../services/serviceSearchApi";
 
-export const useCategories = () => {
-	return useQuery({
-		queryKey: ["categories"],
-		queryFn: async () => {
-			const response = await getCategories();
-			return response.data || [];
-		},
-		staleTime: 1000 * 60 * 10, // 10 minutes (categories don't change often)
+/** Categories with something to buy. Shops switch products on and off, so not kept for long. */
+export const useCategories = () =>
+	useQuery({
+		queryKey: ["shoppingCategories"],
+		queryFn: getShoppingCategories,
+		staleTime: 1000 * 60,
 	});
-};
 
-export const useSubCategories = (categoryId: string | undefined) => {
-	return useQuery({
-		queryKey: ["subCategories", categoryId],
-		queryFn: async () => {
-			if (!categoryId) return [];
-			const response = await getSubCategories(categoryId);
-			return response.data || [];
-		},
+export const useCategoryProducts = (categoryId: string | undefined) =>
+	useQuery({
+		queryKey: ["categoryProducts", categoryId],
+		queryFn: () => getCategoryProducts(categoryId!),
 		enabled: !!categoryId,
-		staleTime: 1000 * 60 * 10, // 10 minutes
+		staleTime: 1000 * 60,
 	});
-};
-

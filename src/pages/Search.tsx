@@ -21,8 +21,8 @@ export const Search = () => {
 	useEffect(() => setText(q), [q]);
 
 	const { data: products = [], isLoading } = useQuery({
-		queryKey: ["serviceSearch", q],
-		queryFn: () => searchServices(q ? { q, limit: 30 } : { limit: 30 }),
+		queryKey: ["productSearch", q],
+		queryFn: () => searchServices({ q: q || undefined, limit: 30, withShops: true }),
 	});
 	const { data: shops = [] } = useMarketplaceVendors(userLocation, q || undefined);
 	const { data: categories = [] } = useCategories();

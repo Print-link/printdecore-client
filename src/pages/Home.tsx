@@ -23,8 +23,8 @@ export const Home = () => {
 	const { data: categories = [], isLoading: categoriesLoading } = useCategories();
 	const { data: shops = [] } = useMarketplaceVendors(userLocation);
 	const { data: popular = [], isLoading: productsLoading } = useQuery({
-		queryKey: ["serviceSearch", ""],
-		queryFn: () => searchServices({ limit: 30 }),
+		queryKey: ["productSearch", ""],
+		queryFn: () => searchServices({ limit: 30, withShops: true }),
 	});
 	const images = categoryImages(categories);
 	const products = popular.map((p) => tileFromSearch(p, images));
