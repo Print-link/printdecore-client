@@ -454,14 +454,17 @@ export const WhatsAppQuotePayment = () => {
 					const ref = event.data?.reference;
 					if (!ref) return;
 
-					if (event.data?.type === "PAYSTACK_SUCCESS") {
+					// PAYSTACK_ERROR means the payment couldn't be checked, not that it failed:
+					// that check needs a sign-in, so guests always get it. The quote's own
+					// status is public, so ask that before telling the customer anything.
+					if (
+						event.data?.type === "PAYSTACK_SUCCESS" ||
+						event.data?.type === "PAYSTACK_ERROR"
+					) {
 						hasVerifiedRef.current = true;
 						cleanupListeners();
 						startPolling(ref);
-					} else if (
-						event.data?.type === "PAYSTACK_FAILED" ||
-						event.data?.type === "PAYSTACK_ERROR"
-					) {
+					} else if (event.data?.type === "PAYSTACK_FAILED") {
 						cleanupListeners();
 						setPaying(false);
 						toast.error("The payment was cancelled or didn't go through. You haven't been charged.");
