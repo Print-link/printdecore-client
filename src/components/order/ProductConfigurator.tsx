@@ -29,6 +29,10 @@ import { countPdfPages } from "../../utils/pdfUtils";
 import { AttachmentPicker } from "./AttachmentPicker";
 import type { ConfiguredService, ConfiguredStart } from "./configuredService";
 import { ServiceFieldInput } from "./ServiceFieldInput";
+import { SizePreview } from "./SizePreview";
+import { isLargeFormat } from "./printScene";
+import { PaperPreview } from "./PaperPreview";
+import { paperJob } from "./paperScene";
 import { answerForConditions, answerSummary, initialDraft, toAnswer, type FieldDraft } from "./serviceFields";
 import { evaluateCondition } from "../../utils/conditions";
 import { startChatQuote } from "./assistantHandoff";
@@ -291,6 +295,8 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 			const v = inputTypeOf(a) === "file" ? fields[a.key] : undefined;
 			return Array.isArray(v) && v.length > 0;
 		});
+	/** Documents are shown as sheets on a desk; big prints get their own picture in Size */
+	const showsPaper = product.usesPages && !isLargeFormat(product, sizeMm);
 	const warnings = artworkWarnings(product.artworkSpec, allFiles, sizeMm);
 	const errorFor = (attrKey: string) => errors.find((e) => e.attribute === attrKey)?.message;
 	const generalErrors = errors.filter((e) => !e.attribute || !product.attributes.some((a) => a.key === e.attribute));
@@ -463,9 +469,38 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 					{product.description && <p className="mt-3 text-sm text-ink-2 whitespace-pre-line">{product.description}</p>}
 				</section>
 			)}
+			{showsPaper && (
+				<section className="pb-6">
+					<h3 className={sectionTitle}>Preview</h3>
+					<PaperPreview
+						job={paperJob(product, request.choices, visible, { size: sizeMm, pages: Number(pages), copies: request.quantity })}
+						document={document ?? files[0]}
+						largestMm={Math.max(0, ...(sizeAttr?.options.map((o) => Math.max(o.specs?.widthMm ?? 0, o.specs?.heightMm ?? 0)) ?? []))}
+					/>
+				</section>
+			)}
 			{(sizeAttr || takesCustom) && product.sizeMode !== "none" && (
 				<section className="pb-6">
 					<h3 className={sectionTitle}>Size</h3>
+					{isLargeFormat(product, sizeMm) && (
+						<div className="mb-4">
+							<SizePreview
+								size={sizeMm}
+								unit={unit}
+								pricingUnit={product.pricingUnit}
+								limits={product.limits}
+								files={allFiles}
+								onResize={
+									customSize
+										? (w, h) => {
+												setWidth(String(w));
+												setHeight(String(h));
+											}
+										: undefined
+								}
+							/>
+						</div>
+					)}
 					<div className="flex flex-wrap gap-2">
 						{sizeAttr?.options
 							.filter((o) => offered(sizeAttr.key, o.key))
