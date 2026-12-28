@@ -345,9 +345,16 @@ button:not(:disabled):active, a:active, .tap:active {
 	from { transform: translateY(100%); }
 	to { transform: none; }
 }
+/* Turning a page of the document preview: over to the back, or on to the next sheet */
+.paper-turn { animation: paper-turn 0.34s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.paper-next { animation: paper-next 0.28s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.paper-prev { animation: paper-prev 0.28s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes paper-turn { from { transform: perspective(900px) rotateY(88deg); } to { transform: perspective(900px) rotateY(0); } }
+@keyframes paper-next { from { opacity: 0; transform: translateX(40px) rotate(3deg); } to { opacity: 1; transform: none; } }
+@keyframes paper-prev { from { opacity: 0; transform: translateX(-40px) rotate(-3deg); } to { opacity: 1; transform: none; } }
 .sheet-up { animation: sheet-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) {
-	.screen-in, .sheet-up { animation: none; }
+	.screen-in, .sheet-up, .paper-turn, .paper-next, .paper-prev { animation: none; }
 }
 
 
