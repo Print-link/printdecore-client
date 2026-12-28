@@ -532,56 +532,6 @@ export const getBranchesNearMe = async (
 	}
 };
 
-// ==================== Category APIs ====================
-
-export const getCategories = async (): Promise<ApiResponse<Category[]>> => {
-	try {
-		const response = await axios.get<ApiResponse<Category[]>>(
-			`${BASE_URL}/categories`,
-			{ headers: getAuthHeaders() }
-		);
-		return response.data;
-	} catch (error) {
-		return handleApiError(error, "Failed to fetch categories");
-	}
-};
-
-// ==================== SubCategory APIs ====================
-
-export const getSubCategories = async (
-	categoryId: string
-): Promise<ApiResponse<SubCategory[]>> => {
-	try {
-		const response = await axios.get<ApiResponse<SubCategory[]>>(
-			`${BASE_URL}/sub-categories?categoryId=${categoryId}`,
-			{ headers: getAuthHeaders() }
-		);
-		return response.data;
-	} catch (error) {
-		return handleApiError(error, "Failed to fetch subcategories");
-	}
-};
-
-// ==================== Service Template APIs ====================
-
-export const getServiceTemplates = async (
-	subCategoryId: string,
-	branchId?: string
-): Promise<ApiResponse<ServiceTemplate[]>> => {
-	try {
-		const params = new URLSearchParams({ subCategoryId });
-		if (branchId) params.append("branchId", branchId);
-		
-		const response = await axios.get<ApiResponse<ServiceTemplate[]>>(
-			`${BASE_URL}/service-templates?${params.toString()}`,
-			{ headers: getAuthHeaders() }
-		);
-		return response.data;
-	} catch (error) {
-		return handleApiError(error, "Failed to fetch service templates");
-	}
-};
-
 // ==================== Agent Service APIs ====================
 
 export const getAgentServices = async (

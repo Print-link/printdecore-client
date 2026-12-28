@@ -11,6 +11,8 @@ export const Categories = () => {
 		<div className="w-full max-w-5xl mx-auto">
 			{isError ? (
 				<EmptyState title="Couldn't load categories" body="Check your connection and try again." action={<Button variant="secondary" onClick={() => refetch()}>Try again</Button>} />
+			) : !isLoading && categories.length === 0 ? (
+				<EmptyState title="Nothing here yet" body="Products will show here once shops add them." />
 			) : (
 				<div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-5">
 					{isLoading

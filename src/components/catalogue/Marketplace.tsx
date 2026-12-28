@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Image as ImageIcon, SquaresFour } from "@phosphor-icons/react";
 import { AssistantBanner } from "../assistant/AssistantBanner";
-import type { Category } from "../../services/orderApi";
+import type { ShoppingCategory } from "../../services/serviceSearchApi";
 import type { ProductTile } from "./productTiles";
 import { ghs } from "../../utils/ghs";
 import { Skeleton } from "../ui";
@@ -27,6 +27,7 @@ export const ProductCard = ({ product }: { product: ProductTile }) => {
 				)}
 			</span>
 			<span className="block mt-2 text-sm leading-5 text-ink line-clamp-2">{product.name}</span>
+			{product.shopName && <span className="block text-xs leading-4 text-ink-2 truncate">{product.shopName}</span>}
 			{product.quoteOnly ? (
 				<span className="block mt-0.5 text-sm font-semibold text-ink-2">Price on request</span>
 			) : product.price !== undefined ? (
@@ -65,7 +66,7 @@ export const ProductGridSkeleton = ({ count = 4 }: { count?: number }) => (
 /* ─── Categories ─── */
 
 /** A category as a round photo with its name under it */
-export const CategoryCircle = ({ category }: { category: Category }) => {
+export const CategoryCircle = ({ category }: { category: ShoppingCategory }) => {
 	const navigate = useNavigate();
 	return (
 		<button
@@ -88,7 +89,7 @@ export const CategoryCircle = ({ category }: { category: Category }) => {
 };
 
 /** A category as a square photo tile, for the Categories page */
-export const CategoryTile = ({ category }: { category: Category }) => {
+export const CategoryTile = ({ category }: { category: ShoppingCategory }) => {
 	const navigate = useNavigate();
 	return (
 		<button
