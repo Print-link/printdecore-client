@@ -27,6 +27,11 @@ const itemPayload = (item: CartItem): PricedItemPayload => ({
 	options: item.pages !== undefined || item.files.length ? { filePages: item.pages, files: item.files.length ? item.files : undefined } : undefined,
 });
 
+/** A file attached to the item, or given in one of the service's own file fields */
+const hasFile = (item: CartItem) =>
+	item.files.length > 0 ||
+	Object.values(item.fields ?? {}).some((v) => Array.isArray(v) && v.some((f) => !!f && typeof f === "object" && "url" in f));
+
 /**
  * The tray: what's been set up, delivery, and placing the order. A
  * shop accepts first — the chosen one, or the first of those nearby — and then
@@ -57,7 +62,9 @@ export const Tray = () => {
 	});
 	const discount = code && check.data ? { code: check.data.code, amount: check.data.discountAmount } : undefined;
 
-	const ready = cart.length > 0 && deliveryReady(delivery);
+	// Saved in the cart before files were required
+	const withoutFile = cart.find((item) => !hasFile(item));
+	const ready = cart.length > 0 && !withoutFile && deliveryReady(delivery);
 
 	const placeOrder = async () => {
 		if (!user) {
@@ -186,6 +193,9 @@ export const Tray = () => {
 						: "We'll send your order to nearby print shops. Once one accepts, you'll be asked to pay."
 				}
 			/>
+			{withoutFile && (
+				<p className="mt-2 text-sm text-bad">{withoutFile.serviceName} has no file. Remove it and add it again with your file.</p>
+			)}
 			{!deliveryReady(delivery) && (
 				<p className="mt-2 text-sm text-ink-3">Add your phone number{delivery?.fulfilment !== "pickup" && " and a delivery address"} to continue.</p>
 			)}

@@ -198,7 +198,7 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 			: customSize && !sizeMm
 				? "Enter the width and height"
 				: product.usesPages && !(Number(pages) > 0)
-					? "Add your document or enter its pages"
+					? "Add your document and its pages"
 					: missingField
 						? `Fill in ${missingField.name.toLowerCase()}`
 						: null;
@@ -284,6 +284,13 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 	};
 
 	const allFiles = document ? [document, ...files] : files;
+	/** Every order needs a file: the document, a design file, or one given in a file field */
+	const needsFile =
+		allFiles.length === 0 &&
+		!product.attributes.some((a) => {
+			const v = inputTypeOf(a) === "file" ? fields[a.key] : undefined;
+			return Array.isArray(v) && v.length > 0;
+		});
 	const warnings = artworkWarnings(product.artworkSpec, allFiles, sizeMm);
 	const errorFor = (attrKey: string) => errors.find((e) => e.attribute === attrKey)?.message;
 	const generalErrors = errors.filter((e) => !e.attribute || !product.attributes.some((a) => a.key === e.attribute));
@@ -312,7 +319,7 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 	// The Print Assistant takes a combination with no price yet as a quote request;
 	// a quote-on-request service always goes that way, from any page
 	const asQuoteRequest = (!!onConfigured || quoteMode) && !quote && noPrice && !waitingFor && errors.length === 0;
-	const canAdd = (!!quote || asQuoteRequest) && !calculating && !uploading && !readingDocument && fieldUploads === 0;
+	const canAdd = (!!quote || asQuoteRequest) && !needsFile && !calculating && !uploading && !readingDocument && fieldUploads === 0;
 
 	const reset = () => {
 		setChoices(startingChoices(product, offered));
@@ -421,6 +428,7 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 						: "Not priced yet — try another option, or ask the Print Assistant for a quote"
 				: (generalErrors[0]?.message ?? (errors.length ? "Check the options above" : "")))
 		: "";
+	const fileHint = needsFile && !hint && !calculating ? (user ? "Add your file to continue" : "Sign in to add your file") : "";
 	const submitLabel = onConfigured ? (asQuoteRequest ? "Request a quote" : "Continue") : asQuoteRequest ? "Request a quote" : "Add to cart";
 	const priceLabel = quoteMode ? "Price" : "Your price";
 	const shownPrice = quoteMode && !quote ? (calculating ? "Checking…" : "On request") : priceText;
@@ -629,7 +637,7 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 
 			{product.usesPages && (
 				<section className="pb-6">
-					<h3 className={sectionTitle}>Document</h3>
+					<h3 className={sectionTitle}>Document <span className="text-sm font-normal text-ink-3">Required</span></h3>
 					{document ? (
 						<div className="flex items-center gap-3 h-12 px-3 mb-3 rounded-xl bg-fill">
 							<FileText size={18} className="text-ink-2 shrink-0" />
@@ -666,7 +674,13 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 			)}
 
 			<section className="pb-6">
-				<AttachmentPicker files={files} onChange={setFiles} onUploadingChange={setUploading} />
+				<AttachmentPicker
+					files={files}
+					onChange={setFiles}
+					onUploadingChange={setUploading}
+					label={product.usesPages ? "Other files" : undefined}
+					required={!product.usesPages}
+				/>
 			</section>
 
 			{warnings.length > 0 && (
@@ -730,12 +744,12 @@ export const ProductConfigurator = ({ product, service, onAdded, vendor, onConfi
 						<span className="text-sm text-ink-2">{priceLabel}</span>
 						<span className="num text-xl font-bold text-ink">{shownPrice}</span>
 					</div>
-					{hint && <p className={`mb-3 text-sm ${generalErrors.length ? "text-bad" : "text-ink-2"}`}>{hint}</p>}
+					{(hint || fileHint) && <p className={`mb-3 text-sm ${generalErrors.length ? "text-bad" : "text-ink-2"}`}>{hint || fileHint}</p>}
 					<Button block onClick={handleSubmit} disabled={!canAdd} loading={askingQuote}>{submitLabel}</Button>
 				</div>
 			) : (
 				<>
-					{hint && <p className={`mb-2 text-sm ${generalErrors.length ? "text-bad" : "text-ink-2"}`} aria-live="polite">{hint}</p>}
+					{(hint || fileHint) && <p className={`mb-2 text-sm ${generalErrors.length ? "text-bad" : "text-ink-2"}`} aria-live="polite">{hint || fileHint}</p>}
 					<ActionBar>
 						<BarTotal label={priceLabel} value={shownPrice} />
 						<Button onClick={handleSubmit} disabled={!canAdd} loading={askingQuote}>{submitLabel}</Button>

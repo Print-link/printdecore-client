@@ -10,10 +10,12 @@ interface AttachmentPickerProps {
 	onChange: (files: FileInfo[]) => void;
 	onUploadingChange?: (uploading: boolean) => void;
 	label?: string;
+	/** An order can't go without a file */
+	required?: boolean;
 }
 
 /** Design files for the job, uploaded as soon as they're picked (needs an account) */
-export const AttachmentPicker = ({ files, onChange, onUploadingChange, label = "Design files" }: AttachmentPickerProps) => {
+export const AttachmentPicker = ({ files, onChange, onUploadingChange, label = "Design files", required }: AttachmentPickerProps) => {
 	const { user } = useAuth();
 	const location = useLocation();
 	const input = useRef<HTMLInputElement>(null);
@@ -38,7 +40,7 @@ export const AttachmentPicker = ({ files, onChange, onUploadingChange, label = "
 
 	return (
 		<div>
-			<p className="mb-3 text-lg font-bold title-tight text-ink">{label} <span className="text-sm font-normal text-ink-3">Optional</span></p>
+			<p className="mb-3 text-lg font-bold title-tight text-ink">{label} <span className="text-sm font-normal text-ink-3">{required ? "Required" : "Optional"}</span></p>
 			{files.length > 0 && (
 				<ul className="mb-2 space-y-1.5">
 					{files.map((f, i) => (
